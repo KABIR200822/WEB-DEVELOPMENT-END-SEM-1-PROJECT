@@ -1,6 +1,6 @@
 const DEFAULT_CENTER=[12.9716,77.5946],RADIUS=10000;
 const map=L.map('map').setView(DEFAULT_CENTER,12);
-L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Tiles &copy; Esri &mdash; Sources: Esri, HERE, Garmin, OpenStreetMap contributors, and the GIS user community'}).addTo(map);
+L.tileLayer('https://tile.openstreetmap.de/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'}).addTo(map);
 const markers=L.layerGroup().addTo(map);let stations=[],center=DEFAULT_CENTER,area='Bengaluru (default view)',userMarker=null;
 const el={status:document.getElementById('statusText'),count:document.getElementById('stationCount'),fast:document.getElementById('fastCount'),area:document.getElementById('areaLabel'),result:document.getElementById('resultLabel'),list:document.getElementById('stationList'),hint:document.getElementById('mapHint'),filter:document.getElementById('stationFilter'),connector:document.getElementById('connectorFilter')};
 function status(message,hint=message){el.status.textContent=message;el.hint.textContent=hint}
