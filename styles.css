@@ -29,3 +29,22 @@
 .image-credit a{color:#667d5b;text-decoration:underline;text-underline-offset:2px}
 @media(max-width:850px){.hero-art{width:38%;height:250px}.vehicle-grid{grid-template-columns:1fr 1fr}.vehicle-feature{grid-row:span 2;min-height:400px}.garage-heading{align-items:start;flex-direction:column;gap:12px}}
 @media(max-width:650px){.hero-art{display:block;width:100%;height:220px;margin:22px 0 0}.hero{flex-direction:column;align-items:stretch}.garage{padding:45px 6%}.garage-heading h2{font-size:26px}.vehicle-grid{grid-template-columns:1fr}.vehicle-feature{grid-row:auto;min-height:260px}.vehicle-card{min-height:230px}}
+
+
+/* Animated EV charging scene in the hero */
+.charging-scene .hero-car{filter:saturate(.88);transform:scale(1.02)}
+.charging-status{position:absolute;z-index:4;top:17px;right:17px;width:190px;padding:13px 14px;border:1px solid #ffffff55;border-radius:11px;background:#101b18e8;backdrop-filter:blur(10px);color:#fff;box-shadow:0 10px 35px #0005}
+.charging-status-top{display:flex;align-items:center;gap:7px;color:#c7d5ca;font-size:8px;font-weight:700;letter-spacing:1.2px}
+.live-dot{width:7px;height:7px;border-radius:50%;background:#b9f36b;box-shadow:0 0 0 0 #b9f36b99;animation:livePulse 1.7s infinite}
+.charge-bolt{margin-left:auto;color:var(--green);font-size:19px;line-height:1;animation:boltPulse 1.2s ease-in-out infinite}
+.charging-status>strong{display:block;margin:10px 0 9px;font:700 14px Manrope}
+.charge-dots{display:inline-block;width:14px;overflow:hidden;vertical-align:bottom;animation:dots 1.2s steps(4,end) infinite}
+.charge-track{height:5px;background:#ffffff2b;border-radius:10px;overflow:hidden}
+.charge-track i{display:block;width:72%;height:100%;border-radius:10px;background:var(--green);transform-origin:left;animation:chargeFlow 2.8s ease-in-out infinite}
+.charging-status>small{display:block;margin-top:9px;color:#9eafa2;font-size:7px;letter-spacing:.8px}
+@keyframes livePulse{0%{box-shadow:0 0 0 0 #b9f36b99}70%{box-shadow:0 0 0 6px #b9f36b00}100%{box-shadow:0 0 0 0 #b9f36b00}}
+@keyframes boltPulse{0%,100%{opacity:.65;transform:scale(.92)}50%{opacity:1;transform:scale(1.16)}}
+@keyframes dots{0%{width:0}100%{width:14px}}
+@keyframes chargeFlow{0%,100%{width:58%}50%{width:82%}}
+@media(max-width:650px){.charging-status{top:12px;right:12px;width:170px;padding:10px 11px}.charging-status>strong{font-size:12px}.charging-status>small{font-size:6px}.hero-image-caption{left:17px;bottom:18px}}
+@media(prefers-reduced-motion:reduce){.live-dot,.charge-bolt,.charge-dots,.charge-track i{animation:none}}
