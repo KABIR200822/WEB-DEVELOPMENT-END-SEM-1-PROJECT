@@ -1,6 +1,6 @@
 const DEFAULT_CENTER=[12.9716,77.5946],RADIUS=10000;
 const map=L.map('map').setView(DEFAULT_CENTER,12);
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'}).addTo(map);
+L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{maxZoom:20,subdomains:'abcd',attribution:'&copy; OpenStreetMap contributors &copy; CARTO'}).addTo(map);
 const markers=L.layerGroup().addTo(map);let stations=[],center=DEFAULT_CENTER,area='Bengaluru (default view)',userMarker=null;
 const el={status:document.getElementById('statusText'),count:document.getElementById('stationCount'),fast:document.getElementById('fastCount'),area:document.getElementById('areaLabel'),result:document.getElementById('resultLabel'),list:document.getElementById('stationList'),hint:document.getElementById('mapHint'),filter:document.getElementById('stationFilter'),connector:document.getElementById('connectorFilter')};
 function status(message,hint=message){el.status.textContent=message;el.hint.textContent=hint}
