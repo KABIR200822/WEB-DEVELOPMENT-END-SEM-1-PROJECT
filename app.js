@@ -1,6 +1,17 @@
 const DEFAULT_CENTER = [12.9716, 77.5946];
 const RADIUS = 10000;
 
+// Approximate planning profiles. Users can override these with Custom vehicle.
+const VEHICLE_PROFILES = {
+  nexon: { battery: 40.5, efficiency: 16, power: 50, note: "Approx. 40.5 kWh usable-pack reference · 16 kWh/100 km planning consumption." },
+  tiago: { battery: 24, efficiency: 14, power: 50, note: "Approx. 24 kWh pack reference · 14 kWh/100 km planning consumption." },
+  zs: { battery: 50.3, efficiency: 18, power: 50, note: "Approx. 50.3 kWh pack reference · 18 kWh/100 km planning consumption." },
+  xuv400: { battery: 39.4, efficiency: 17, power: 50, note: "Approx. 39.4 kWh pack reference · 17 kWh/100 km planning consumption." },
+  kona: { battery: 39.2, efficiency: 16, power: 50, note: "Approx. 39.2 kWh pack reference · 16 kWh/100 km planning consumption." },
+  atto3: { battery: 60.5, efficiency: 18, power: 80, note: "Approx. 60.5 kWh pack reference · 18 kWh/100 km planning consumption." },
+  comet: { battery: 17.3, efficiency: 12, power: 17, note: "Approx. 17.3 kWh pack reference · 12 kWh/100 km planning consumption." }
+};
+
 const map = L.map("map", { scrollWheelZoom: true }).setView(DEFAULT_CENTER, 12);
 L.tileLayer("https://tile.openstreetmap.de/{z}/{x}/{y}.png", {
   maxZoom: 19,
@@ -18,6 +29,7 @@ let routeMode = false;
 let routePoints = [];
 let routeGeometry = [];
 let routeDestinationName = "";
+let currentRouteDistanceKm = null;
 
 const el = {
   status: document.getElementById("statusText"),
@@ -293,6 +305,12 @@ async function load(lat, lon, label) {
 
 
 function clearRoute() {
+  currentRouteDistanceKm = null;
+  const tripResults = document.getElementById("tripResults");
+  if (tripResults) {
+    tripResults.hidden = true;
+    tripResults.innerHTML = "";
+  }
   routeMode = false;
   routePoints = [];
   routeGeometry = [];
@@ -380,6 +398,80 @@ async function fetchOverpass(query) {
     }
   }
   throw lastError || Error("Charging data servers unavailable");
+}
+
+function selectedVehicleSpecs() {
+  const selected = document.getElementById("vehicleSelect").value;
+  if (selected === "custom") {
+    return {
+      battery: Number(document.getElementById("customBattery").value),
+      efficiency: Number(document.getElementById("customEfficiency").value),
+      power: Number(document.getElementById("customPower").value),
+      note: "Using the specifications entered for your custom vehicle."
+    };
+  }
+  return VEHICLE_PROFILES[selected] || VEHICLE_PROFILES.nexon;
+}
+
+function updateTripEstimate(distance) {
+  if (!Number.isFinite(distance) || distance <= 0) return;
+  const specs = selectedVehicleSpecs();
+  const startPercent = Number(document.getElementById("batteryLevel").value);
+  const reservePercent = Number(document.getElementById("reserveLevel").value);
+  const price = Number(document.getElementById("chargePrice").value);
+  const note = document.getElementById("vehicleEstimateNote");
+  const panel = document.getElementById("tripResults");
+
+  if (!Number.isFinite(specs.battery) || specs.battery <= 0 ||
+      !Number.isFinite(specs.efficiency) || specs.efficiency <= 0 ||
+      !Number.isFinite(specs.power) || specs.power <= 0 ||
+      !Number.isFinite(startPercent) || startPercent < 1 || startPercent > 100 ||
+      !Number.isFinite(reservePercent) || reservePercent < 0 || reservePercent >= startPercent ||
+      !Number.isFinite(price) || price < 0) {
+    panel.hidden = false;
+    panel.innerHTML = '<p class="trip-validation">Check the vehicle specifications, battery percentages and charging price. Starting battery must be higher than the arrival reserve.</p>';
+    return;
+  }
+
+  const tripEnergy = distance * specs.efficiency / 100;
+  const energyAvailable = specs.battery * (startPercent - reservePercent) / 100;
+  const energyToBuy = Math.max(0, tripEnergy - energyAvailable);
+  const energyPerStop = specs.battery * (0.80 - reservePercent / 100);
+  const stops = energyToBuy > 0 && energyPerStop > 0
+    ? Math.ceil(energyToBuy / energyPerStop)
+    : 0;
+  const chargingMinutes = energyToBuy > 0
+    ? Math.round(energyToBuy / (specs.power * 0.65) * 60)
+    : 0;
+  const arrivalPercent = Math.max(0, startPercent - tripEnergy / specs.battery * 100);
+  const cost = energyToBuy * price;
+  const fmt = value => new Intl.NumberFormat("en-IN", { maximumFractionDigits: 1 }).format(value);
+  const time = chargingMinutes >= 60
+    ? Math.floor(chargingMinutes / 60) + " hr " + (chargingMinutes % 60) + " min"
+    : chargingMinutes + " min";
+
+  note.textContent = specs.note + " Real consumption changes with speed, traffic, terrain, AC use and weather.";
+  panel.hidden = false;
+  panel.innerHTML =
+    '<div class="trip-results-heading"><div><span>YOUR TRIP ESTIMATE</span><strong>' + fmt(distance) + ' km journey</strong></div><small>Planning estimate</small></div>' +
+    '<div class="trip-metric-grid">' +
+      '<article><span>ENERGY NEEDED</span><strong>' + fmt(tripEnergy) + ' kWh</strong></article>' +
+      '<article><span>CHARGING COST</span><strong>₹' + fmt(cost) + '</strong></article>' +
+      '<article><span>CHARGING STOPS</span><strong>' + stops + '</strong></article>' +
+      '<article><span>CHARGING TIME</span><strong>' + (stops ? time : "Not needed") + '</strong></article>' +
+    '</div>' +
+    '<p class="trip-explanation">' +
+      (stops
+        ? 'Based on your starting charge, you may need to add about ' + fmt(energyToBuy) + ' kWh during the trip. The stop count assumes charging from your reserve level to around 80% at each stop.'
+        : 'Your current battery is estimated to cover this journey while retaining your selected arrival reserve.') +
+    '</p>' +
+    '<p class="trip-disclaimer">Cost is based on your entered ₹/kWh rate and excludes charging losses, fees and detours. Charging time assumes about 65% of the vehicle’s listed peak DC power on average. This is not a live charger price or availability quote.</p>';
+}
+
+function syncVehicleControls() {
+  const custom = document.getElementById("vehicleSelect").value === "custom";
+  document.getElementById("customVehicleFields").hidden = !custom;
+  if (currentRouteDistanceKm !== null) updateTripEstimate(currentRouteDistanceKm);
 }
 
 async function planRoute() {
@@ -475,7 +567,10 @@ async function planRoute() {
     endMarker.addTo(markers);
     map.fitBounds(routeLine.getBounds().pad(0.12), { maxZoom: 13 });
 
-    const km = (route.distance / 1000).toFixed(1);
+    const routeKmValue = route.distance / 1000;
+    currentRouteDistanceKm = routeKmValue;
+    updateTripEstimate(routeKmValue);
+    const km = routeKmValue.toFixed(1);
     const mins = Math.round(route.duration / 60);
     const hours = Math.floor(mins / 60);
     const timeText = hours ? hours + " hr " + (mins % 60) + " min" : mins + " min";
@@ -561,6 +656,13 @@ document.getElementById("placeSearch").addEventListener("keydown", event => {
 });
 document.getElementById("refreshButton").onclick = () => load(center[0], center[1], area);
 document.getElementById("routeButton").addEventListener("click", planRoute);
+document.getElementById("vehicleSelect").addEventListener("change", syncVehicleControls);
+["batteryLevel", "reserveLevel", "chargePrice", "customBattery", "customEfficiency", "customPower"].forEach(id => {
+  document.getElementById(id).addEventListener("input", () => {
+    if (currentRouteDistanceKm !== null) updateTripEstimate(currentRouteDistanceKm);
+  });
+});
+syncVehicleControls();
 document.getElementById("routeDestination").addEventListener("keydown", event => { if (event.key === "Enter") planRoute(); });
 
 el.filter.addEventListener("input", render);
