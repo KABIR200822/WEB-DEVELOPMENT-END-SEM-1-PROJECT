@@ -113,3 +113,29 @@ body.site-entered .intro-screen{opacity:0;visibility:hidden;pointer-events:none}
 /* Keep the wheels fixed: the whole car moves into view, not the rims. */
 .ev-wheel{animation:none!important;rotate:0deg!important}
 @keyframes wheelSpin{to{rotate:0deg}}
+
+
+/* Final intro car: real vehicle photo animated as a single moving object. */
+.intro-ev{
+  position:absolute!important;z-index:3!important;
+  left:50%!important;top:24px!important;
+  width:min(790px,112%)!important;height:270px!important;
+  display:block!important;object-fit:contain!important;object-position:center!important;
+  mix-blend-mode:normal!important;
+  filter:drop-shadow(0 22px 24px #0009)!important;
+  transform:translateX(125%) translateY(10px) scale(.88)!important;
+  animation:finalCarArrival 2.25s cubic-bezier(.16,.76,.2,1) .25s both!important;
+}
+.intro-ev .ev-illustration{width:100%;height:100%;object-fit:contain}
+@keyframes finalCarArrival{
+  0%{transform:translateX(125%) translateY(10px) scale(.88)}
+  70%{transform:translateX(-54%) translateY(10px) scale(1.03)}
+  86%{transform:translateX(-47%) translateY(10px) scale(.99)}
+  100%{transform:translateX(-50%) translateY(10px) scale(1)}
+}
+@media(max-width:600px){
+  .intro-ev{width:145%!important;height:220px!important;top:15px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .intro-ev{animation:none!important;transform:translateX(-50%) translateY(10px) scale(1)!important}
+}
