@@ -13,26 +13,35 @@
         <div class="portal-label">VOLT / 001</div>
       </div>
       <div class="intro-ev" role="img" aria-label="Animated white electric sports sedan driving out of the portal">
-        <svg class="ev-illustration" viewBox="0 0 900 340" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <svg class="ev-illustration" viewBox="0 0 1000 360" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
           <defs>
-            <linearGradient id="evPaint" x1="0" y1="0" x2="0.2" y2="1"><stop stop-color="#fff"/><stop offset=".48" stop-color="#dce5e3"/><stop offset="1" stop-color="#879895"/></linearGradient>
-            <linearGradient id="evGlass" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#263b3c"/><stop offset=".55" stop-color="#0c1719"/><stop offset="1" stop-color="#516365"/></linearGradient>
-            <linearGradient id="evRim" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f4f8f5"/><stop offset=".5" stop-color="#677674"/><stop offset="1" stop-color="#dce5e1"/></linearGradient>
-            <filter id="evShadow" x="-20%" y="-40%" width="140%" height="190%"><feGaussianBlur stdDeviation="9"/></filter>
+            <linearGradient id="evPaint" x1="0" y1="0" x2=".2" y2="1"><stop stop-color="#fff"/><stop offset=".32" stop-color="#edf3f1"/><stop offset=".72" stop-color="#b9c7c4"/><stop offset="1" stop-color="#657572"/></linearGradient>
+            <linearGradient id="evGlass" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#40565a"/><stop offset=".45" stop-color="#0a1519"/><stop offset="1" stop-color="#6c8282"/></linearGradient>
+            <linearGradient id="evChrome" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#778985"/></linearGradient>
+            <radialGradient id="evRim"><stop offset="0" stop-color="#dce5e2"/><stop offset=".38" stop-color="#8c9a96"/><stop offset=".72" stop-color="#263330"/><stop offset="1" stop-color="#101817"/></radialGradient>
+            <filter id="evShadow" x="-20%" y="-60%" width="140%" height="220%"><feGaussianBlur stdDeviation="11"/></filter>
           </defs>
-          <ellipse cx="458" cy="286" rx="340" ry="24" fill="#000" opacity=".55" filter="url(#evShadow)"/>
-          <path d="M105 226 Q126 199 190 184 L282 119 Q322 91 394 84 L565 83 Q619 84 668 126 L744 174 Q785 187 808 215 L820 248 Q815 269 785 272 L132 272 Q96 266 93 247Z" fill="url(#evPaint)" stroke="#f7fffc" stroke-width="4"/>
-          <path d="M280 124 Q323 96 394 91 L557 91 Q603 93 644 130 L691 174 L227 174Z" fill="url(#evGlass)" stroke="#aab8b5" stroke-width="4"/>
-          <path d="M451 94 L451 174 M611 112 L654 174" stroke="#718381" stroke-width="4" opacity=".8"/>
-          <path d="M110 226 Q171 207 234 208 L716 208 Q773 208 811 229" fill="none" stroke="#71817e" stroke-width="3" opacity=".65"/>
-          <path d="M112 229 Q145 213 180 214 L185 237 L112 244Z" fill="#f4ffff"/>
-          <path d="M750 207 Q785 208 811 228 L804 244 L750 237Z" fill="#ff5e54"/>
-          <path d="M232 178 L683 178" stroke="#fff" stroke-width="3" opacity=".65"/>
-          <path d="M390 183 L390 196 M674 183 L674 196" stroke="#73827e" stroke-width="3"/>
-          <path d="M455 230 L560 230" stroke="#687875" stroke-width="3" stroke-linecap="round"/>
-          <g class="ev-wheel" transform="translate(250 250)"><circle r="54" fill="#11191a"/><circle r="43" fill="url(#evRim)" stroke="#202a2a" stroke-width="5"/><circle r="31" fill="none" stroke="#53615f" stroke-width="5"/><path d="M0 -34V-9 M0 9V34 M-34 0H-9 M9 0H34 M-24 -24L-7 -7 M7 7L24 24 M24 -24L7 -7 M-7 7L-24 24" stroke="#263332" stroke-width="6" stroke-linecap="round"/><circle r="8" fill="#1d2928"/></g>
-          <g class="ev-wheel" transform="translate(690 250)"><circle r="54" fill="#11191a"/><circle r="43" fill="url(#evRim)" stroke="#202a2a" stroke-width="5"/><circle r="31" fill="none" stroke="#53615f" stroke-width="5"/><path d="M0 -34V-9 M0 9V34 M-34 0H-9 M9 0H34 M-24 -24L-7 -7 M7 7L24 24 M24 -24L7 -7 M-7 7L-24 24" stroke="#263332" stroke-width="6" stroke-linecap="round"/><circle r="8" fill="#1d2928"/></g>
-          <path d="M135 271 H780" stroke="#d8e3df" stroke-width="4" opacity=".8"/>
+          <ellipse cx="500" cy="304" rx="365" ry="23" fill="#000" opacity=".58" filter="url(#evShadow)"/>
+          <!-- sculpted electric-sedan body -->
+          <path d="M82 246 Q91 222 139 207 L236 182 Q285 121 363 99 Q411 85 489 83 L634 85 Q704 88 758 142 L824 190 Q881 203 914 235 L925 263 Q920 283 890 287 L111 287 Q77 279 76 259Z" fill="url(#evPaint)" stroke="#f8fffd" stroke-width="3.5"/>
+          <path d="M239 181 Q291 127 365 105 Q414 91 486 91 L628 93 Q688 96 735 145 L769 181Z" fill="url(#evGlass)" stroke="#b9c8c4" stroke-width="4"/>
+          <path d="M487 94 L487 180 M642 98 Q688 114 725 174" fill="none" stroke="#849793" stroke-width="3" opacity=".8"/>
+          <path d="M253 179 Q390 171 770 180" fill="none" stroke="#fff" stroke-width="3" opacity=".5"/>
+          <path d="M86 243 Q126 222 190 218 L812 218 Q871 220 913 247" fill="none" stroke="#758681" stroke-width="3" opacity=".7"/>
+          <path d="M105 244 Q144 226 191 226 L220 231 L200 248 L105 255Z" fill="#f4ffff"/>
+          <path d="M105 245 L193 229" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+          <path d="M855 222 Q893 226 916 247 L908 260 L851 251Z" fill="#f34e51"/>
+          <path d="M856 228 L910 247" stroke="#fff1ec" stroke-width="3" opacity=".8"/>
+          <path d="M236 188 L764 188" stroke="#fff" stroke-width="2.5" opacity=".55"/>
+          <path d="M355 191 L352 214 M672 191 L680 214" stroke="#7b8c87" stroke-width="2.5"/>
+          <path d="M411 203 H458 M700 203 H744" stroke="#657671" stroke-width="4" stroke-linecap="round"/>
+          <path d="M290 215 Q495 229 787 214" fill="none" stroke="#fff" stroke-width="2" opacity=".4"/>
+          <path d="M115 272 Q490 294 889 272" fill="none" stroke="#5b6d68" stroke-width="3" opacity=".55"/>
+          <path d="M165 286 H858" stroke="#eaf1ee" stroke-width="3" opacity=".85"/>
+          <!-- dark aero wheels and fixed turbine rims -->
+          <g class="ev-wheel" transform="translate(270 263)"><circle r="57" fill="#080d0e"/><circle r="48" fill="#1b2525" stroke="#596965" stroke-width="3"/><circle r="39" fill="url(#evRim)" stroke="#d3ddda" stroke-width="2"/><circle r="30" fill="none" stroke="#263431" stroke-width="5"/><path d="M0 -29 L7 -8 L27 -17 L13 0 L28 14 L7 9 L0 30 L-7 9 L-28 14 L-13 0 L-27 -17 L-7 -8Z" fill="#344440" stroke="#b9c5c1" stroke-width="1.5"/><circle r="8" fill="#d9e2df" stroke="#263330" stroke-width="3"/></g>
+          <g class="ev-wheel" transform="translate(755 263)"><circle r="57" fill="#080d0e"/><circle r="48" fill="#1b2525" stroke="#596965" stroke-width="3"/><circle r="39" fill="url(#evRim)" stroke="#d3ddda" stroke-width="2"/><circle r="30" fill="none" stroke="#263431" stroke-width="5"/><path d="M0 -29 L7 -8 L27 -17 L13 0 L28 14 L7 9 L0 30 L-7 9 L-28 14 L-13 0 L-27 -17 L-7 -8Z" fill="#344440" stroke="#b9c5c1" stroke-width="1.5"/><circle r="8" fill="#d9e2df" stroke="#263330" stroke-width="3"/></g>
+          <path d="M130 286 Q500 307 879 286" fill="none" stroke="#f4faf7" stroke-width="2" opacity=".35"/>
         </svg>
       </div>
       <div class="portal-floor"></div>
@@ -55,7 +64,7 @@
 document.body.classList.add("intro-active");
 const introCar = document.querySelector(".intro-ev");
 const soundToggle = document.getElementById("soundToggle");
-let soundEnabled = false;
+let soundEnabled = true;\nsoundToggle.setAttribute("aria-pressed", "true");\nsoundToggle.textContent = "◖)) Sound on";
 
 function playEVWhoosh() {
   const AudioContextClass = window.AudioContext || window.webkitAudioContext;
@@ -92,8 +101,19 @@ function playEVWhoosh() {
   motor.connect(motorGain).connect(audio.destination);
   motor.start(now);
   motor.stop(now + 0.95);
-  setTimeout(() => audio.close(), 1500);
+
 }
+
+// Try autoplay. If the browser blocks it, play on the visitor's first gesture.
+playEVWhoosh();
+let soundStartedByGesture = false;
+function startDefaultSound() {
+  if (!soundEnabled || soundStartedByGesture) return;
+  soundStartedByGesture = true;
+  playEVWhoosh();
+}
+window.addEventListener("pointerdown", startDefaultSound, { once: true });
+window.addEventListener("keydown", startDefaultSound, { once: true });
 
 soundToggle.addEventListener("click", function () {
   soundEnabled = !soundEnabled;
