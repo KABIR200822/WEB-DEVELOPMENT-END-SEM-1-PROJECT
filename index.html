@@ -103,6 +103,58 @@ enterButton.addEventListener("click", () => {
   window.scrollTo({ top: 0, left: 0, behavior: "auto" });
 });
 
+
+// Gently auto-scroll the Electric Garage gallery; pause while visitors interact.
+const garageRail = document.querySelector(".vehicle-grid");
+if (garageRail && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  const originalCards = Array.from(garageRail.children);
+  originalCards.forEach(card => {
+    const clone = card.cloneNode(true);
+    clone.setAttribute("aria-hidden", "true");
+    clone.querySelectorAll("a, button, input, select, textarea").forEach(el => el.setAttribute("tabindex", "-1"));
+    garageRail.appendChild(clone);
+  });
+
+  let railPaused = false;
+  let lastFrame = 0;
+  let animationFrame = 0;
+  const speed = 22; // pixels per second
+
+  const pauseRail = () => { railPaused = true; };
+  const resumeRail = () => { railPaused = false; };
+
+  garageRail.addEventListener("mouseenter", pauseRail);
+  garageRail.addEventListener("mouseleave", resumeRail);
+  garageRail.addEventListener("focusin", pauseRail);
+  garageRail.addEventListener("focusout", resumeRail);
+  garageRail.addEventListener("touchstart", pauseRail, { passive: true });
+  garageRail.addEventListener("touchend", () => {
+    window.setTimeout(resumeRail, 1800);
+  }, { passive: true });
+  garageRail.addEventListener("wheel", () => {
+    pauseRail();
+    window.setTimeout(resumeRail, 1800);
+  }, { passive: true });
+
+  const moveGarage = timestamp => {
+    if (!lastFrame) lastFrame = timestamp;
+    const elapsed = Math.min((timestamp - lastFrame) / 1000, 0.05);
+    lastFrame = timestamp;
+
+    if (!railPaused && !document.hidden) {
+      const loopPoint = garageRail.scrollWidth / 2;
+      garageRail.scrollLeft += speed * elapsed;
+      if (garageRail.scrollLeft >= loopPoint) garageRail.scrollLeft -= loopPoint;
+    }
+    animationFrame = window.requestAnimationFrame(moveGarage);
+  };
+
+  animationFrame = window.requestAnimationFrame(moveGarage);
+  document.addEventListener("visibilitychange", () => {
+    lastFrame = 0;
+  });
+}
+
 ;
 </script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script src="app.js"></script></body></html>
