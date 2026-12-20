@@ -174,3 +174,36 @@ a:focus-visible{outline:2px solid var(--green);outline-offset:4px;border-radius:
 .image-credit a:link,
 .image-credit a:visited{color:#667d5b;text-decoration:underline;text-underline-offset:2px}
 .image-credit a:hover{color:#3f6e26}
+
+
+/* Electric garage: horizontal, touch-friendly image rail */
+.vehicle-grid{
+  display:grid;
+  grid-auto-flow:column;
+  grid-auto-columns:minmax(280px, 31.5%);
+  grid-template-columns:none;
+  gap:16px;
+  overflow-x:auto;
+  overflow-y:hidden;
+  padding:2px 2px 18px;
+  scroll-snap-type:x mandatory;
+  scroll-padding-inline:2px;
+  overscroll-behavior-inline:contain;
+  scrollbar-width:thin;
+  scrollbar-color:#9aaa8e #d9e1d5;
+  -webkit-overflow-scrolling:touch;
+}
+.vehicle-card,.vehicle-feature{grid-row:auto;min-height:320px;scroll-snap-align:start}
+.vehicle-feature .vehicle-copy h3{font-size:27px}
+.vehicle-grid::-webkit-scrollbar{height:8px}
+.vehicle-grid::-webkit-scrollbar-track{background:#d9e1d5;border-radius:20px}
+.vehicle-grid::-webkit-scrollbar-thumb{background:#9aaa8e;border-radius:20px}
+.vehicle-grid::-webkit-scrollbar-thumb:hover{background:#71856b}
+@media(max-width:850px){
+  .vehicle-grid{grid-auto-columns:minmax(260px, 47%)}
+  .vehicle-card,.vehicle-feature{grid-row:auto;min-height:300px}
+}
+@media(max-width:650px){
+  .vehicle-grid{grid-auto-columns:84%;gap:12px;padding-bottom:15px}
+  .vehicle-card,.vehicle-feature{min-height:260px}
+}
