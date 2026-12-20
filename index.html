@@ -1,6 +1,48 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#101b18"><title>VoltMap — EV Charging Discovery</title><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><link rel="stylesheet" href="styles.css"></head>
 <body>
+<div class="intro-screen" id="introScreen">
+  <div class="intro-content">
+    <p class="intro-kicker"><span>ϟ</span> THE FUTURE IS ELECTRIC</p>
+    <h1 class="intro-title">A new way<br>to <em>move.</em></h1>
+    <div class="portal">
+      <div class="portal-glow"></div>
+      <div class="portal-screen">
+        <div class="portal-grid"></div>
+        <div class="portal-label">VOLT / 001</div>
+      </div>
+      <svg class="intro-ev" viewBox="0 0 620 300" role="img" aria-label="Illustration of a white electric car driving out of a digital screen">
+        <defs>
+          <linearGradient id="carPaint" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#e7eee9"/><stop offset="1" stop-color="#9eaaa4"/></linearGradient>
+          <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#40534c"/><stop offset="1" stop-color="#101b18"/></linearGradient>
+        </defs>
+        <ellipse cx="310" cy="259" rx="235" ry="22" fill="#b9f36b" opacity=".23"/>
+        <path d="M105 207 L132 151 Q145 127 184 119 L260 73 Q281 61 318 65 L397 81 Q423 87 445 116 L492 155 Q522 166 535 190 L540 225 Q536 244 514 248 L105 248 Q82 243 84 224Z" fill="url(#carPaint)" stroke="#fff" stroke-width="3"/>
+        <path d="M164 145 L220 103 Q239 89 264 91 L308 92 L311 151Z" fill="url(#glass)" stroke="#aebbb4" stroke-width="3"/>
+        <path d="M325 93 L390 105 Q411 111 429 139 L447 157 L324 151Z" fill="url(#glass)" stroke="#aebbb4" stroke-width="3"/>
+        <path d="M105 204 Q180 188 254 190 L480 192 Q512 194 536 208 L539 225 Q536 244 514 248 L105 248 Q82 243 84 224Z" fill="url(#carPaint)" stroke="#cbd5ce" stroke-width="2"/>
+        <path d="M91 206 Q124 193 155 195 L151 216 L89 222Z" fill="#dffff0"/>
+        <path d="M476 190 Q510 191 533 208 L536 222 L479 216Z" fill="#c7f5a2"/>
+        <path d="M313 91 L319 190" stroke="#aab6af" stroke-width="3"/>
+        <path d="M178 174 L455 174" stroke="#aab6af" stroke-width="2" opacity=".6"/>
+        <path d="M203 224 L425 224" stroke="#87958d" stroke-width="2" opacity=".55"/>
+        <circle cx="188" cy="238" r="43" fill="#101b18" stroke="#dce5de" stroke-width="7"/>
+        <circle cx="188" cy="238" r="22" fill="#8b9a91" stroke="#d8e0da" stroke-width="5"/>
+        <circle cx="188" cy="238" r="7" fill="#26362e"/>
+        <circle cx="448" cy="238" r="43" fill="#101b18" stroke="#dce5de" stroke-width="7"/>
+        <circle cx="448" cy="238" r="22" fill="#8b9a91" stroke="#d8e0da" stroke-width="5"/>
+        <circle cx="448" cy="238" r="7" fill="#26362e"/>
+        <path d="M510 188 L540 203" stroke="#b9f36b" stroke-width="7" stroke-linecap="round"/>
+        <path d="M103 188 L132 179" stroke="#e9fff1" stroke-width="7" stroke-linecap="round"/>
+      </svg>
+      <div class="portal-floor"></div>
+      <span class="portal-spark spark-one">✦</span><span class="portal-spark spark-two">ϟ</span>
+    </div>
+    <p class="intro-subtitle">Find your charge. Own the road.</p>
+    <button class="enter-button" id="enterSite">Search stations <span>↗</span></button>
+    <p class="intro-footnote">VOLTMap · ELECTRIC CHARGING DISCOVERY</p>
+  </div>
+</div>
 <header class="topbar"><a class="brand" href="#"><b>ϟ</b> volt<span>map</span></a><nav><a href="#electric-garage">Electric garage</a><a href="#explore">Explore</a><a href="#how">How it works</a><small>● OPEN MAP DATA</small></nav><button id="locateTop" class="outline">⌖ My location</button></header>
 <section class="hero"><div><p class="eyebrow">CHARGING, WITHOUT THE GUESSWORK</p><h1>Your next charge<br>is <em>closer than you think.</em></h1><p class="intro">Discover EV charging points around you. Compare station details and get directions.</p><div class="search"><span>⌕</span><input id="placeSearch" placeholder="Search a city or area..." aria-label="Search a city or area"><button id="searchButton">Search</button></div><p class="note">✦ Powered by OpenStreetMap community data</p></div><div class="hero-art charging-scene"><img class="hero-car" src="https://images.unsplash.com/photo-1763542950623-725ca5be52ec?auto=format&fit=crop&w=1200&q=85" alt="White electric vehicle connected to a charging station"><div class="charging-status"><div class="charging-status-top"><span class="live-dot"></span><span>LIVE CHARGING</span><b class="charge-bolt">ϟ</b></div><strong>Powering up<span class="charge-dots">...</span></strong><div class="charge-track"><i></i></div><small>CONNECTED&nbsp; · &nbsp;READY FOR THE ROAD</small></div><div class="hero-image-caption"><span>THE ELECTRIC ERA</span><strong>Plug in. Power forward.</strong></div></div></section>
 <section class="garage" id="electric-garage"><div class="garage-heading"><div><p class="eyebrow">THE ELECTRIC GARAGE</p><h2>Meet the machines moving us forward.</h2></div><p>From futuristic pickups to sleek electric sedans, explore the EV world while you find your next charge.</p></div><div class="vehicle-grid"><article class="vehicle-card vehicle-feature"><img src="https://images.unsplash.com/photo-1722499205071-9516bc38b3b3?auto=format&fit=crop&w=1400&q=85" alt="Tesla Cybertruck in a showroom" loading="lazy"><div class="vehicle-copy"><span>01 / ELECTRIC PICKUP</span><h3>Cybertruck</h3><p>Angular design. All-electric attitude.</p></div></article><article class="vehicle-card"><img src="https://images.unsplash.com/photo-1707758283052-f1e3a2d42333?auto=format&fit=crop&w=1000&q=85" alt="Hyundai IONIQ 6 electric car charging at night" loading="lazy"><div class="vehicle-copy"><span>02 / ELECTRIC SEDAN</span><h3>Electric, after dark.</h3><p>Quiet power meets city lights.</p></div></article><article class="vehicle-card"><img src="https://images.unsplash.com/photo-1593941707882-a5bba14938c7?auto=format&fit=crop&w=1000&q=85" alt="Electric vehicle connected to a charging station" loading="lazy"><div class="vehicle-copy"><span>03 / CHARGING CULTURE</span><h3>Power up.</h3><p>Every great drive starts with a charge.</p></div></article></div><p class="image-credit">Photography: Unsplash contributors. <a href="https://unsplash.com/photos/a-silver-car-is-on-display-in-a-building-bUZhBshlf7g" target="_blank" rel="noreferrer">Cybertruck photo</a> · <a href="https://unsplash.com/photos/an-electric-car-plugged-in-to-a-charging-station-OWWnwU0cVnI" target="_blank" rel="noreferrer">Electric sedan photo</a> · <a href="https://unsplash.com/photos/electric-vehicle-charger-plugged-into-car-xfaYAsMV1p8" target="_blank" rel="noreferrer">Charging photo</a></p></section>
@@ -9,4 +51,12 @@
 <div class="explorer"><aside><div class="panel-head"><div><h3>Nearby stations</h3><small id="resultLabel">Waiting for location</small></div><button id="refreshButton" aria-label="Refresh">↻</button></div><div class="filters"><input id="stationFilter" placeholder="Filter station names..."><select id="connectorFilter" aria-label="Connector filter"><option value="all">All connectors</option><option value="ccs">CCS</option><option value="type2">Type 2</option><option value="chademo">CHAdeMO</option><option value="type1">Type 1</option></select></div><div id="stationList" class="station-list"><div class="empty"><b>⌖</b><strong>Ready when you are</strong><p>Use your location or search for a place to load nearby charging stations.</p></div></div><p class="disclaimer">Data is community-maintained and may be incomplete or out of date. Confirm details with the operator before travelling.</p></aside><div class="map-wrap"><div id="map"></div><div class="map-legend">🟢 Charging station <span>© OpenStreetMap</span></div><div id="mapHint" class="map-hint">Search an area or share your location to get started.</div></div></div></main>
 <section id="how" class="how"><p class="eyebrow">MADE FOR THE ROAD</p><h2>From search to charge in three steps.</h2><div class="steps"><article><i>01</i><h3>Find your area</h3><p>Use your location or search for a destination to see nearby charging points.</p></article><article><i>02</i><h3>Compare stations</h3><p>Review station details, connector tags and capacity information when listed.</p></article><article><i>03</i><h3>Get directions</h3><p>Open a station in your preferred map service and plan your route.</p></article></div></section>
 <footer><a class="brand" href="#"><b>ϟ</b> volt<span>map</span></a><span>Built to make electric journeys easier.</span><span>Map data © OpenStreetMap contributors</span></footer>
+<script>
+document.body.classList.add("intro-active");
+document.getElementById("enterSite").addEventListener("click", function () {
+  document.body.classList.remove("intro-active");
+  document.body.classList.add("site-entered");
+  document.getElementById("explore").scrollIntoView({ behavior: "smooth" });
+});
+</script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script src="app.js"></script></body></html>
