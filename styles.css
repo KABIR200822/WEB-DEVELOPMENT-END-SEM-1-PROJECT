@@ -81,3 +81,14 @@ body.site-entered .intro-screen{opacity:0;visibility:hidden;pointer-events:none}
 @keyframes portalGlow{0%,100%{opacity:.55;transform:translateX(-50%) scale(.9)}50%{opacity:1;transform:translateX(-50%) scale(1.1)}}
 @media(max-width:600px){.intro-content{padding:20px 0}.intro-title{font-size:54px!important}.portal{height:220px;margin:20px auto 0}.portal-screen{height:155px;width:82%;border-width:5px;border-bottom-width:9px}.intro-ev{top:12px;width:115%;max-width:none}.portal-floor{bottom:4px}.intro-subtitle{font-size:12px}.intro-footnote{margin-top:19px}}
 @media(prefers-reduced-motion:reduce){.intro-ev{animation:none;transform:translateX(-50%) translateY(8px) scale(1)}.intro-subtitle,.enter-button,.intro-footnote{animation:none;opacity:1;transform:none}.portal-glow,.portal-spark{animation:none;opacity:.8}}
+
+
+/* Tesla arrival animation and optional sound control */
+.sound-toggle{position:absolute;top:30px;right:34px;z-index:5;padding:10px 13px;border:1px solid #718477;border-radius:30px;background:#17251f99;color:#dbe8dc;font:600 10px 'DM Sans';letter-spacing:.4px;backdrop-filter:blur(8px)}
+.sound-toggle[aria-pressed="true"]{border-color:var(--green);color:var(--green);background:#1d3026}
+.portal-screen{background:#050907;box-shadow:0 0 0 1px #b9f36b55,0 0 55px #b9f36b25,inset 0 0 45px #b9f36b12}
+.intro-ev{position:absolute;z-index:3;width:min(700px,108%);height:270px;left:50%;top:20px;object-fit:cover;object-position:center 54%;mix-blend-mode:screen;filter:drop-shadow(0 18px 22px #000a);transform:translateX(115%) translateY(8px) scale(.84);animation:teslaDrivesIn 1.9s cubic-bezier(.17,.76,.2,1) .35s forwards}
+.intro-ev.car-arrives{animation:teslaDrivesIn 1.9s cubic-bezier(.17,.76,.2,1) 0s forwards}
+@keyframes teslaDrivesIn{0%{transform:translateX(115%) translateY(8px) scale(.84)}68%{transform:translateX(-55%) translateY(8px) scale(1.04)}84%{transform:translateX(-47%) translateY(8px) scale(.99)}100%{transform:translateX(-50%) translateY(8px) scale(1)}}
+@media(max-width:600px){.sound-toggle{top:18px;right:5vw}.intro-ev{width:145%;height:220px;top:12px}}
+@media(prefers-reduced-motion:reduce){.intro-ev,.intro-ev.car-arrives{animation:none;transform:translateX(-50%) translateY(8px) scale(1)}}
