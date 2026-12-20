@@ -4,6 +4,7 @@
 <div class="intro-screen" id="introScreen">
   <div class="intro-content">
     <p class="intro-kicker"><span>ϟ</span> THE FUTURE IS ELECTRIC</p>
+    <button class="sound-toggle" id="soundToggle" type="button" aria-pressed="false">◖)) Sound off</button>
     <h1 class="intro-title">A new way<br>to <em>move.</em></h1>
     <div class="portal">
       <div class="portal-glow"></div>
@@ -11,30 +12,7 @@
         <div class="portal-grid"></div>
         <div class="portal-label">VOLT / 001</div>
       </div>
-      <svg class="intro-ev" viewBox="0 0 620 300" role="img" aria-label="Illustration of a white electric car driving out of a digital screen">
-        <defs>
-          <linearGradient id="carPaint" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#e7eee9"/><stop offset="1" stop-color="#9eaaa4"/></linearGradient>
-          <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#40534c"/><stop offset="1" stop-color="#101b18"/></linearGradient>
-        </defs>
-        <ellipse cx="310" cy="259" rx="235" ry="22" fill="#b9f36b" opacity=".23"/>
-        <path d="M105 207 L132 151 Q145 127 184 119 L260 73 Q281 61 318 65 L397 81 Q423 87 445 116 L492 155 Q522 166 535 190 L540 225 Q536 244 514 248 L105 248 Q82 243 84 224Z" fill="url(#carPaint)" stroke="#fff" stroke-width="3"/>
-        <path d="M164 145 L220 103 Q239 89 264 91 L308 92 L311 151Z" fill="url(#glass)" stroke="#aebbb4" stroke-width="3"/>
-        <path d="M325 93 L390 105 Q411 111 429 139 L447 157 L324 151Z" fill="url(#glass)" stroke="#aebbb4" stroke-width="3"/>
-        <path d="M105 204 Q180 188 254 190 L480 192 Q512 194 536 208 L539 225 Q536 244 514 248 L105 248 Q82 243 84 224Z" fill="url(#carPaint)" stroke="#cbd5ce" stroke-width="2"/>
-        <path d="M91 206 Q124 193 155 195 L151 216 L89 222Z" fill="#dffff0"/>
-        <path d="M476 190 Q510 191 533 208 L536 222 L479 216Z" fill="#c7f5a2"/>
-        <path d="M313 91 L319 190" stroke="#aab6af" stroke-width="3"/>
-        <path d="M178 174 L455 174" stroke="#aab6af" stroke-width="2" opacity=".6"/>
-        <path d="M203 224 L425 224" stroke="#87958d" stroke-width="2" opacity=".55"/>
-        <circle cx="188" cy="238" r="43" fill="#101b18" stroke="#dce5de" stroke-width="7"/>
-        <circle cx="188" cy="238" r="22" fill="#8b9a91" stroke="#d8e0da" stroke-width="5"/>
-        <circle cx="188" cy="238" r="7" fill="#26362e"/>
-        <circle cx="448" cy="238" r="43" fill="#101b18" stroke="#dce5de" stroke-width="7"/>
-        <circle cx="448" cy="238" r="22" fill="#8b9a91" stroke="#d8e0da" stroke-width="5"/>
-        <circle cx="448" cy="238" r="7" fill="#26362e"/>
-        <path d="M510 188 L540 203" stroke="#b9f36b" stroke-width="7" stroke-linecap="round"/>
-        <path d="M103 188 L132 179" stroke="#e9fff1" stroke-width="7" stroke-linecap="round"/>
-      </svg>
+      <img class="intro-ev" src="https://images.unsplash.com/photo-1566939901549-47e37fad4f9a?auto=format&fit=crop&w=1600&q=90" alt="White Tesla Model 3 electric car">
       <div class="portal-floor"></div>
       <span class="portal-spark spark-one">✦</span><span class="portal-spark spark-two">ϟ</span>
     </div>
@@ -53,6 +31,60 @@
 <footer><a class="brand" href="#"><b>ϟ</b> volt<span>map</span></a><span>Built to make electric journeys easier.</span><span>Map data © OpenStreetMap contributors</span></footer>
 <script>
 document.body.classList.add("intro-active");
+const introCar = document.querySelector(".intro-ev");
+const soundToggle = document.getElementById("soundToggle");
+let soundEnabled = false;
+
+function playEVWhoosh() {
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextClass) return;
+  const audio = new AudioContextClass();
+  const now = audio.currentTime;
+
+  const buffer = audio.createBuffer(1, audio.sampleRate * 1.15, audio.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length);
+
+  const noise = audio.createBufferSource();
+  noise.buffer = buffer;
+  const filter = audio.createBiquadFilter();
+  filter.type = "lowpass";
+  filter.frequency.setValueAtTime(1500, now);
+  filter.frequency.exponentialRampToValueAtTime(180, now + 0.95);
+  const noiseGain = audio.createGain();
+  noiseGain.gain.setValueAtTime(0.001, now);
+  noiseGain.gain.linearRampToValueAtTime(0.16, now + 0.16);
+  noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 1.05);
+  noise.connect(filter).connect(noiseGain).connect(audio.destination);
+  noise.start(now);
+  noise.stop(now + 1.1);
+
+  const motor = audio.createOscillator();
+  const motorGain = audio.createGain();
+  motor.type = "sawtooth";
+  motor.frequency.setValueAtTime(105, now);
+  motor.frequency.exponentialRampToValueAtTime(48, now + 0.85);
+  motorGain.gain.setValueAtTime(0.001, now);
+  motorGain.gain.linearRampToValueAtTime(0.045, now + 0.18);
+  motorGain.gain.exponentialRampToValueAtTime(0.001, now + 0.9);
+  motor.connect(motorGain).connect(audio.destination);
+  motor.start(now);
+  motor.stop(now + 0.95);
+  setTimeout(() => audio.close(), 1500);
+}
+
+soundToggle.addEventListener("click", function () {
+  soundEnabled = !soundEnabled;
+  soundToggle.setAttribute("aria-pressed", String(soundEnabled));
+  soundToggle.textContent = soundEnabled ? "◖)) Sound on" : "◖)) Sound off";
+  if (soundEnabled) {
+    introCar.classList.remove("car-arrives");
+    void introCar.offsetWidth;
+    introCar.classList.add("car-arrives");
+    playEVWhoosh();
+  }
+});
+
 document.getElementById("enterSite").addEventListener("click", function () {
   document.body.classList.remove("intro-active");
   document.body.classList.add("site-entered");
