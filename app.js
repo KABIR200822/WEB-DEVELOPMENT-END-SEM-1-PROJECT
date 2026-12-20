@@ -338,10 +338,11 @@ function sampleRoute(points, spacingKm = 5) {
   if (sampled[sampled.length - 1] !== points[points.length - 1]) {
     sampled.push(points[points.length - 1]);
   }
-  if (sampled.length > 28) {
+  // Keep the Overpass linestring compact on long journeys.
+  if (sampled.length > 16) {
     const reduced = [];
-    const step = (sampled.length - 1) / 27;
-    for (let i = 0; i < 28; i++) reduced.push(sampled[Math.round(i * step)]);
+    const step = (sampled.length - 1) / 15;
+    for (let i = 0; i < 16; i++) reduced.push(sampled[Math.round(i * step)]);
     return reduced;
   }
   return sampled;
@@ -532,18 +533,43 @@ async function planRoute() {
     }).addTo(markers).bindPopup("Destination: " + safe(destinationLabel));
 
     const routeSamples = routePoints.map(point => point[0] + "," + point[1]).join(",");
-    const query = '[out:json][timeout:45];(' +
+    const query = '[out:json][timeout:60];(' +
       'node["amenity"="charging_station"](around:3500,' + routeSamples + ');' +
       'way["amenity"="charging_station"](around:3500,' + routeSamples + ');' +
       'relation["amenity"="charging_station"](around:3500,' + routeSamples + ');' +
       ');out center tags;';
-    status("Finding charging stations along your route…", "Searching within 3.5 km of sampled points along the driving route…");
+    status("Finding charging stations along your route…", "Searching within 3.5 km of the driving route…");
     el.result.textContent = "Searching route…";
     el.list.innerHTML = '<div class="empty loading-state"><b>↻</b><strong>Scanning your route</strong><p>Looking for mapped EV charging stations along the journey.</p></div>';
 
-    const stationData = await fetchOverpass(query);
+    // First try one compact linestring request. If a public Overpass server
+    // rejects or times out on it, retry with smaller route-corridor segments.
+    let routeElements = [];
+    try {
+      const stationData = await fetchOverpass(query);
+      routeElements = stationData.elements || [];
+    } catch (primaryError) {
+      console.warn("Full route charger query failed; retrying in smaller segments.", primaryError);
+      const segmentResults = await Promise.all(routePoints.map(async point => {
+        const circleQuery = '[out:json][timeout:25];(' +
+          'node["amenity"="charging_station"](around:3500,' + point[0] + ',' + point[1] + ');' +
+          'way["amenity"="charging_station"](around:3500,' + point[0] + ',' + point[1] + ');' +
+          'relation["amenity"="charging_station"](around:3500,' + point[0] + ',' + point[1] + ');' +
+          ');out center tags;';
+        try {
+          const result = await fetchOverpass(circleQuery);
+          return result.elements || [];
+        } catch (segmentError) {
+          console.warn("A route segment charger query failed.", segmentError);
+          return [];
+        }
+      }));
+      routeElements = segmentResults.flat();
+      if (!routeElements.length) throw primaryError;
+    }
+
     const unique = new Map();
-    (stationData.elements || []).forEach(element => {
+    routeElements.forEach(element => {
       const coords = element.type === "node"
         ? [element.lat, element.lon]
         : element.center ? [element.center.lat, element.center.lon] : null;
@@ -569,7 +595,18 @@ async function planRoute() {
 
     const routeKmValue = route.distance / 1000;
     currentRouteDistanceKm = routeKmValue;
-    updateTripEstimate(routeKmValue);
+    // Keep trip-cost calculation isolated: an invalid vehicle setting must
+    // never cancel a successful route or hide the chargers we just found.
+    try {
+      updateTripEstimate(routeKmValue);
+    } catch (estimateError) {
+      console.error("Trip estimate could not be calculated:", estimateError);
+      const tripPanel = document.getElementById("tripResults");
+      if (tripPanel) {
+        tripPanel.hidden = false;
+        tripPanel.innerHTML = '<p class="trip-validation">Route and charging stations loaded, but the trip estimate could not be calculated. Check your vehicle settings.</p>';
+      }
+    }
     const km = routeKmValue.toFixed(1);
     const mins = Math.round(route.duration / 60);
     const hours = Math.floor(mins / 60);
