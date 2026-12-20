@@ -33,7 +33,6 @@
 <footer><a class="brand" href="#"><b>ϟ</b> volt<span>map</span></a><span>Built to make electric journeys easier.</span><span>Map data © OpenStreetMap contributors</span></footer>
 <script>
 document.body.classList.add("intro-active");
-
 const introCar = document.querySelector(".intro-ev");
 const soundToggle = document.getElementById("soundToggle");
 const enterButton = document.getElementById("enterSite");
@@ -44,49 +43,53 @@ let soundPlayed = false;
 soundToggle.setAttribute("aria-pressed", "true");
 soundToggle.textContent = "◖)) Sound on";
 
-function playEVWhoosh() {
-  if (!soundEnabled) return;
+async function playEVWhoosh() {
+  if (!soundEnabled || soundPlayed) return;
   const AudioContextClass = window.AudioContext || window.webkitAudioContext;
   if (!AudioContextClass) return;
-  if (!audioContext) audioContext = new AudioContextClass();
-  if (audioContext.state === "suspended") audioContext.resume().catch(() => {});
-  const audio = audioContext;
-  const now = audio.currentTime;
-
-  const buffer = audio.createBuffer(1, Math.floor(audio.sampleRate * 1.05), audio.sampleRate);
-  const data = buffer.getChannelData(0);
-  for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length);
-  const noise = audio.createBufferSource();
-  noise.buffer = buffer;
-  const filter = audio.createBiquadFilter();
-  filter.type = "lowpass";
-  filter.frequency.setValueAtTime(1300, now);
-  filter.frequency.exponentialRampToValueAtTime(160, now + 0.9);
-  const gain = audio.createGain();
-  gain.gain.setValueAtTime(0.001, now);
-  gain.gain.linearRampToValueAtTime(0.13, now + 0.15);
-  gain.gain.exponentialRampToValueAtTime(0.001, now + 1);
-  noise.connect(filter).connect(gain).connect(audio.destination);
-  noise.start(now);
-  noise.stop(now + 1.02);
-  soundPlayed = true;
+  try {
+    if (!audioContext) audioContext = new AudioContextClass();
+    if (audioContext.state !== "running") await audioContext.resume();
+    const audio = audioContext;
+    const now = audio.currentTime;
+    const buffer = audio.createBuffer(1, Math.floor(audio.sampleRate * 1.05), audio.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length);
+    const noise = audio.createBufferSource();
+    noise.buffer = buffer;
+    const filter = audio.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(1300, now);
+    filter.frequency.exponentialRampToValueAtTime(160, now + 0.9);
+    const gain = audio.createGain();
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.13, now + 0.15);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 1);
+    noise.connect(filter).connect(gain).connect(audio.destination);
+    noise.start(now);
+    noise.stop(now + 1.02);
+    soundPlayed = true;
+  } catch (error) {
+    // Autoplay may be blocked; the next user gesture will retry.
+  }
 }
 
-// Browsers may block autoplay. Try immediately, then retry on the first user gesture.
+// Attempt autoplay. If blocked, retry on the first interaction other than the sound toggle.
 playEVWhoosh();
-function retrySound() {
+function retrySound(event) {
+  if (event && event.target === soundToggle) return;
   if (soundEnabled && !soundPlayed) playEVWhoosh();
 }
-window.addEventListener("pointerdown", retrySound, { once: true });
-window.addEventListener("keydown", retrySound, { once: true });
+window.addEventListener("pointerdown", retrySound);
+window.addEventListener("keydown", retrySound);
 
-soundToggle.addEventListener("click", () => {
+soundToggle.addEventListener("click", async () => {
   soundEnabled = !soundEnabled;
   soundToggle.setAttribute("aria-pressed", String(soundEnabled));
   soundToggle.textContent = soundEnabled ? "◖)) Sound on" : "◖)) Sound off";
   if (soundEnabled) {
     soundPlayed = false;
-    playEVWhoosh();
+    await playEVWhoosh();
   }
 });
 
