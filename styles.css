@@ -123,10 +123,10 @@ body.site-entered .intro-screen{opacity:0;visibility:hidden;pointer-events:none}
   display:block!important;object-fit:contain!important;object-position:center!important;
   mix-blend-mode:normal!important;
   filter:drop-shadow(0 22px 24px #0009)!important;
-  transform:translateX(125%) translateY(10px) scale(.88)!important;
-  animation:finalCarArrival 2.25s cubic-bezier(.16,.76,.2,1) .25s both!important;
+  transform:translateX(125%) translateY(10px) scale(.88);
+  animation:finalCarArrival 2.25s cubic-bezier(.16,.76,.2,1) .25s both;
 }
-.intro-ev .ev-illustration{width:100%;height:100%;object-fit:contain}
+.intro-ev .ev-illustration{display:block;width:100%;height:100%;object-fit:contain;object-position:center;}
 @keyframes finalCarArrival{
   0%{transform:translateX(125%) translateY(10px) scale(.88)}
   70%{transform:translateX(-54%) translateY(10px) scale(1.03)}
