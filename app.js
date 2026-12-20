@@ -209,9 +209,9 @@ function render() {
 
   el.count.textContent = shown.length;
   el.fast.textContent = shown.filter(station => isFast(station.tags)).length;
-  el.result.textContent = shown.length + " station(s) · nearest first";
+  el.result.textContent = shown.length + (routeMode ? " charger(s) along route · nearest first" : " station(s) · nearest first");
   el.hint.textContent = shown.length
-    ? "Select a station card or marker to inspect it."
+    ? (routeMode ? "Chargers within approximately 3.5 km of the route. Select one to inspect it." : "Select a station card or marker to inspect it.")
     : "Try another area or adjust your filters.";
 }
 
