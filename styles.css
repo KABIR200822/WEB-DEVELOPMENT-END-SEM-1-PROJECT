@@ -232,3 +232,31 @@ a:focus-visible{outline:2px solid var(--green);outline-offset:4px;border-radius:
 .loading-state>b{animation:loadingTurn 1s linear infinite}
 @keyframes loadingTurn{to{transform:rotate(360deg)}}
 @media(max-width:650px){.station-list{max-height:340px}.station-facts{grid-template-columns:1fr 1fr}.map-fit-control{width:34px;height:34px}}
+
+
+/* Route planner */
+.route-planner{margin:0 0 19px;padding:18px 20px 14px;border:1px solid #dfe7d9;border-radius:13px;background:linear-gradient(115deg,#fff 0%,#f3f8ed 100%);box-shadow:0 8px 25px #1d32100a}
+.route-heading{display:flex;align-items:center;gap:11px;margin-bottom:14px}
+.route-icon{display:grid;place-items:center;width:36px;height:36px;border-radius:9px;background:#e5f3d8;color:#568d23;font-size:20px}
+.route-heading strong,.route-heading small{display:block}
+.route-heading strong{font:800 13px Manrope;color:var(--ink)}
+.route-heading small{margin-top:3px;font-size:10px;color:var(--muted)}
+.route-fields{display:flex;align-items:end;gap:10px}
+.route-fields label{display:flex;flex:1;flex-direction:column;gap:6px;min-width:0}
+.route-fields label>span{font-size:8px;font-weight:800;letter-spacing:1.2px;color:#87948a}
+.route-fields input{width:100%;height:42px;border:1px solid #dce4d8;border-radius:7px;padding:0 12px;background:#fff;color:var(--ink);font:12px 'DM Sans';outline:none}
+.route-fields input:focus{border-color:#8ebc5e;box-shadow:0 0 0 3px #b9f36b30}
+.route-origin{max-width:245px}
+.route-arrow{padding:0 1px 12px;color:#819087;font-size:17px}
+.route-fields button{height:42px;min-width:125px;background:#17251f;color:#fff;display:flex;justify-content:center;align-items:center;gap:13px}
+.route-fields button:hover{background:#294235}
+.route-fields button:disabled{opacity:.6;cursor:wait}
+.route-note{margin:10px 0 0 47px;color:#8a968d;font-size:9px;line-height:1.5}
+@media(max-width:650px){
+ .route-planner{padding:15px}
+ .route-fields{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+ .route-origin{max-width:none}
+ .route-arrow{display:none}
+ .route-fields button{grid-column:1/-1;width:100%}
+ .route-note{margin-left:0}
+}
