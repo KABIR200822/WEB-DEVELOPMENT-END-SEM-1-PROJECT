@@ -110,7 +110,7 @@ soundToggle.addEventListener("click", function () {
 document.getElementById("enterSite").addEventListener("click", function () {
   document.body.classList.remove("intro-active");
   document.body.classList.add("site-entered");
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  requestAnimationFrame(() => window.scrollTo({ top: 0, left: 0, behavior: "instant" }));
 });
 </script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script src="app.js"></script></body></html>
