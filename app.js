@@ -217,6 +217,8 @@ function render() {
 async function load(lat, lon, label) {
   center = [lat, lon];
   area = label || "Selected area";
+  const routeOrigin = document.getElementById("routeOrigin");
+  if (routeOrigin) routeOrigin.value = area;
   el.area.textContent = area.length > 19 ? area.slice(0, 17) + "…" : area;
   clearRoute();
   map.setView(center, 13);
@@ -444,10 +446,10 @@ async function planRoute() {
 
     stations = [...unique.values()];
     markers.clearLayers();
-    startMarker.addTo(markers);
-    endMarker.addTo(markers);
     routeLine.addTo(map);
     render();
+    startMarker.addTo(markers);
+    endMarker.addTo(markers);
     map.fitBounds(routeLine.getBounds().pad(0.12), { maxZoom: 13 });
 
     const km = (route.distance / 1000).toFixed(1);
@@ -537,7 +539,7 @@ document.getElementById("placeSearch").addEventListener("keydown", event => {
 document.getElementById("refreshButton").onclick = () => load(center[0], center[1], area);
 document.getElementById("routeButton").addEventListener("click", planRoute);
 document.getElementById("routeDestination").addEventListener("keydown", event => { if (event.key === "Enter") planRoute(); });
-document.getElementById("routeOrigin").addEventListener("change", event => { if (event.target.value.trim() && event.target.value.trim().toLowerCase() !== "current map area") document.getElementById("routeNote").textContent = "To use a different starting point, search for that area above first, then plan your route."; });
+
 el.filter.addEventListener("input", render);
 el.connector.addEventListener("change", render);
 
