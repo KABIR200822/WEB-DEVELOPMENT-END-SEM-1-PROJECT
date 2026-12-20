@@ -16,6 +16,7 @@ let selectedMarker = null;
 let routeLine = null;
 let routeMode = false;
 let routePoints = [];
+let routeGeometry = [];
 let routeDestinationName = "";
 
 const el = {
@@ -131,7 +132,7 @@ function render() {
   const shown = stations
     .map(station => {
       station.distance = routeMode
-        ? distanceToRouteKm(station.coords, routePoints)
+        ? distanceToRouteKm(station.coords)
         : distanceKm(center, station.coords);
       return station;
     })
@@ -294,6 +295,7 @@ async function load(lat, lon, label) {
 function clearRoute() {
   routeMode = false;
   routePoints = [];
+  routeGeometry = [];
   routeDestinationName = "";
   if (routeLine) {
     map.removeLayer(routeLine);
@@ -327,13 +329,33 @@ function sampleRoute(points, spacingKm = 5) {
   return sampled;
 }
 
-function distanceToRouteKm(point, route) {
-  if (!route || !route.length) return distanceKm(center, point);
-  let nearest = Infinity;
-  for (const routePoint of route) {
-    nearest = Math.min(nearest, distanceKm(point, routePoint));
+function distanceToRouteKm(point) {
+  if (!routeGeometry || routeGeometry.length < 2) return distanceKm(center, point);
+  const latitudeScale = 111.32;
+  const longitudeScale = 111.32 * Math.cos(point[0] * Math.PI / 180);
+  const px = point[1] * longitudeScale;
+  const py = point[0] * latitudeScale;
+  let nearestSquared = Infinity;
+
+  for (let i = 1; i < routeGeometry.length; i++) {
+    const a = routeGeometry[i - 1];
+    const b = routeGeometry[i];
+    const ax = a[1] * longitudeScale;
+    const ay = a[0] * latitudeScale;
+    const bx = b[1] * longitudeScale;
+    const by = b[0] * latitudeScale;
+    const dx = bx - ax;
+    const dy = by - ay;
+    const lengthSquared = dx * dx + dy * dy;
+    const t = lengthSquared
+      ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / lengthSquared))
+      : 0;
+    const nearestX = ax + t * dx;
+    const nearestY = ay + t * dy;
+    const distanceSquared = (px - nearestX) ** 2 + (py - nearestY) ** 2;
+    nearestSquared = Math.min(nearestSquared, distanceSquared);
   }
-  return nearest;
+  return Math.sqrt(nearestSquared);
 }
 
 async function fetchOverpass(query) {
@@ -399,6 +421,7 @@ async function planRoute() {
 
     const route = routeData.routes[0];
     const coordinates = route.geometry.coordinates.map(pair => [pair[1], pair[0]]);
+    routeGeometry = coordinates;
     routePoints = sampleRoute(coordinates, 5);
     routeDestinationName = destinationLabel;
     routeMode = true;
@@ -435,8 +458,8 @@ async function planRoute() {
       if (!coords) return;
       const tags = element.tags || {};
       const id = element.type + "-" + element.id;
-      const distanceFromRoute = distanceToRouteKm(coords, routePoints);
-      if (distanceFromRoute <= 3.8) {
+      const distanceFromRoute = distanceToRouteKm(coords);
+      if (distanceFromRoute <= 3.5) {
         unique.set(id, {
           id, name: stationName(tags), operator: tags.operator || "",
           tags, coords
