@@ -292,3 +292,91 @@ a:focus-visible{outline:2px solid var(--green);outline-offset:4px;border-radius:
 .trip-validation{margin:0;color:#9a4b36;font-size:10px;line-height:1.5}
 @media(max-width:850px){.vehicle-trip-settings{grid-template-columns:repeat(2,minmax(0,1fr))}.vehicle-choice{grid-column:1/-1}}
 @media(max-width:650px){.vehicle-trip-settings{grid-template-columns:1fr 1fr;gap:9px}.vehicle-choice{grid-column:1/-1}.custom-vehicle-fields{grid-template-columns:1fr}.trip-metric-grid{grid-template-columns:1fr 1fr}.trip-metric-grid article strong{font-size:16px}.trip-results{padding:12px}}
+
+
+/* VoltMap premium dashboard refresh */
+.heading{position:relative;padding:4px 0 2px}
+.heading .eyebrow{color:#73934f}
+.heading h2{font-size:clamp(28px,3vw,36px);letter-spacing:-1.5px}
+.heading #statusText{max-width:620px;line-height:1.65}
+.route-planner{
+  position:relative;isolation:isolate;overflow:hidden;
+  padding:22px 23px 17px;border:1px solid #30463a;border-radius:16px;
+  background:radial-gradient(ellipse at 95% 0%,#38553b 0%,transparent 38%),linear-gradient(125deg,#14231c 0%,#1c3025 58%,#17251f 100%);
+  box-shadow:0 18px 45px #1020171c;color:#f3f7ef
+}
+.route-planner:after{content:"";position:absolute;z-index:-1;right:-65px;top:-115px;width:280px;height:280px;border:1px solid #b9f36b20;border-radius:50%;box-shadow:0 0 0 28px #b9f36b08,0 0 0 58px #b9f36b05}
+.route-heading{margin-bottom:17px}
+.route-icon{width:40px;height:40px;background:#b9f36b;color:#14211d;border-radius:11px;font-size:22px;box-shadow:0 5px 20px #b9f36b24}
+.route-heading strong{color:#f5f8f2;font-size:14px}
+.route-heading small{color:#a6b5a8}
+.route-fields label>span,.trip-control>span{color:#a1b09f}
+.route-fields input,.trip-control select,.trip-control input,.trip-input-wrap{
+  border-color:#43564a;background:#0e1914;color:#f3f7ef
+}
+.route-fields input::placeholder{color:#718277}
+.route-fields input:focus,.trip-control select:focus,.trip-control input:focus,.trip-input-wrap:focus-within{border-color:#b9f36b;box-shadow:0 0 0 3px #b9f36b20}
+.route-fields input[readonly]{color:#aebdaf;background:#17271e}
+.route-fields button{background:#b9f36b;color:#14211d;font-weight:800;box-shadow:0 6px 18px #b9f36b18}
+.route-fields button:hover{background:#c9ff82}
+.route-fields button:disabled{background:#71866d;color:#e4ebdf}
+.trip-input-wrap b{color:#d8e6d5}
+.trip-input-wrap small{color:#91a394}
+.custom-vehicle-fields{border-color:#526b56;background:#17271e}
+.vehicle-estimate-note{color:#9bad9d}
+.route-note{color:#9bad9d}
+.trip-results{padding:17px;border:1px solid #415848;background:#101c16;border-radius:12px;color:#eef5eb;box-shadow:inset 0 1px #ffffff08}
+.trip-results-heading{margin-bottom:14px}
+.trip-results-heading span{color:#9bad9d}
+.trip-results-heading strong{color:#f3f8ef;font-size:17px}
+.trip-results-heading>small{padding:5px 8px;border:1px solid #435849;border-radius:20px;color:#b9f36b;font-size:7px;letter-spacing:.7px}
+.trip-dashboard{display:grid;grid-template-columns:minmax(210px,.9fr) minmax(0,1.6fr);gap:11px}
+.trip-battery-card{padding:15px;border:1px solid #3a5041;border-radius:10px;background:linear-gradient(145deg,#1d3326,#17271e)}
+.trip-battery-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.trip-battery-top span{font-size:8px;font-weight:800;letter-spacing:1px;color:#a8b8a8}
+.trip-battery-top b{font:800 24px Manrope;color:#b9f36b}
+.battery-visual{height:12px;margin-top:15px;padding:2px;border:1px solid #607464;border-radius:20px;position:relative;background:#0d1711}
+.battery-visual:after{content:"";position:absolute;right:-5px;top:3px;width:3px;height:4px;border-radius:0 2px 2px 0;background:#607464}
+.battery-visual i{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,#7dbd43,#c6f77a);transition:width .5s ease}
+.battery-visual.mid i{background:linear-gradient(90deg,#d6a74b,#f4d27b)}
+.battery-visual.low i{background:linear-gradient(90deg,#c65b48,#e98b68)}
+.battery-scale{display:flex;justify-content:space-between;margin-top:7px;color:#899b8d;font-size:8px}
+.trip-battery-card p{margin:12px 0 0;color:#bdcbbd;font-size:9px;line-height:1.55}
+.trip-metric-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.trip-metric-grid article{padding:13px;border:1px solid #344a3a;border-radius:9px;background:#1b2b21}
+.trip-metric-grid article span{color:#9bad9d;font-size:7px;letter-spacing:1px}
+.trip-metric-grid article strong{color:#f4f8f0;font-size:19px}
+.trip-metric-grid article strong small{font-size:10px;color:#a8b8a8}
+.trip-explanation{color:#d2dfd1;font-size:10px}
+.trip-disclaimer{color:#8fa092}
+.trip-validation{color:#ffc2a8}
+.stats{gap:14px}
+.stats article{position:relative;overflow:hidden;padding:17px 18px;border-radius:13px;box-shadow:0 7px 22px #15251a08;transition:transform .2s ease,box-shadow .2s ease}
+.stats article:hover{transform:translateY(-3px);box-shadow:0 12px 28px #15251a12}
+.stats article>b{width:42px;height:42px;border-radius:11px;background:#e9f5dc;color:#568d23}
+.stats strong{font-size:20px;letter-spacing:-.5px}
+.explorer aside,.map-wrap{border-radius:14px;box-shadow:0 8px 26px #14251b0a}
+.panel-head{padding:19px 18px 15px}
+.panel-head h3{font-size:16px;letter-spacing:-.3px}
+.station-item{padding:16px 17px;border-bottom:1px solid #edf1e9}
+.station-item:hover,.station-item.active{background:linear-gradient(90deg,#f1f8e9,#fbfdf9)}
+.station-item.active{box-shadow:inset 3px 0 #83bd39}
+.station-item h4{font-size:12px}
+.station-distance{border:1px solid #dce9d2;background:#f0f7e9}
+.station-facts>span{padding:7px 8px;border-radius:7px;background:#f7f9f5}
+.station-directions{font-size:9px;letter-spacing:.3px}
+.map-wrap{border:1px solid #dce5d9}
+.map-legend{box-shadow:0 3px 14px #10201718}
+.map-hint{box-shadow:0 4px 15px #10201730}
+@media(max-width:850px){.trip-dashboard{grid-template-columns:1fr}.trip-battery-card{min-height:125px}}
+@media(max-width:650px){
+  .route-planner{padding:16px 14px 14px;border-radius:13px}
+  .trip-results{padding:12px}
+  .trip-results-heading{align-items:flex-start}
+  .trip-results-heading>small{font-size:6px;white-space:nowrap}
+  .trip-battery-top b{font-size:22px}
+  .trip-metric-grid article{padding:11px 9px}
+  .trip-metric-grid article strong{font-size:17px}
+  .stats article{padding:13px 11px}
+}
+@media(prefers-reduced-motion:reduce){.stats article,.battery-visual i{transition:none}}
