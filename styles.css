@@ -207,3 +207,28 @@ a:focus-visible{outline:2px solid var(--green);outline-offset:4px;border-radius:
   .vehicle-grid{grid-auto-columns:84%;gap:12px;padding-bottom:15px}
   .vehicle-card,.vehicle-feature{min-height:260px}
 }
+
+
+/* Upgraded charging station cards and map controls */
+.station-list{max-height:470px;scrollbar-width:thin;scrollbar-color:#b8c5b0 transparent}
+.station-item{padding:15px 16px 14px;transition:background .18s ease,border-color .18s ease;border-left:3px solid transparent}
+.station-item:hover,.station-item.active{background:#f4f9ef;border-left-color:#83bd39}
+.station-card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:9px}
+.station-item h4{font:800 12px Manrope;line-height:1.45;margin:0;min-width:0}
+.station-distance{flex:none;padding:4px 6px;border-radius:5px;background:#edf5e7;color:#4d772f;font:700 9px 'DM Sans';white-space:nowrap}
+.station-address{font-size:10px;line-height:1.5;color:#65736a;margin:7px 0 0}
+.station-address.muted{color:#9aa49c;font-style:italic}
+.station-facts{display:grid;grid-template-columns:1fr 1fr;gap:7px 10px;margin-top:9px}
+.station-facts>span{display:flex;flex-direction:column;gap:2px;color:#59675e;font-size:9px;line-height:1.4;overflow-wrap:anywhere}
+.station-detail-label{font-size:7px;font-weight:800;letter-spacing:1px;color:#9aa49c}
+.fast-tag{background:#e5f4d5;color:#477326}
+.station-directions{display:flex;justify-content:space-between;align-items:center;margin-top:11px;padding-top:9px;border-top:1px solid #e9eee6;color:#547d34!important;font-size:10px;font-weight:800}
+.station-directions:hover{color:#2d5718!important}
+.station-directions span{font-size:14px}
+.map-fit-control{width:36px;height:36px;border:1px solid #d7ded4;border-radius:8px;background:#fff;color:#26372d;font-size:21px;line-height:1;box-shadow:0 2px 9px #14211d22;cursor:pointer}
+.map-fit-control:hover{background:#f1f8e9;color:#568d23}
+.leaflet-popup-content a{display:inline-block;margin-top:4px;color:#568d23!important;font-weight:700}
+.leaflet-popup-content a:hover{color:#315d19!important}
+.loading-state>b{animation:loadingTurn 1s linear infinite}
+@keyframes loadingTurn{to{transform:rotate(360deg)}}
+@media(max-width:650px){.station-list{max-height:340px}.station-facts{grid-template-columns:1fr 1fr}.map-fit-control{width:34px;height:34px}}
