@@ -148,8 +148,8 @@ body.site-entered .intro-screen{opacity:0;visibility:hidden;pointer-events:none}
 
 /* Real-time WebGL canvas for the 3D futuristic concept vehicle */
 .intro-ev{
-  width:min(820px,118%)!important;
-  height:330px!important;
+  width:min(760px,100%)!important;
+  height:310px!important;
   left:50%!important;
   top:10px!important;
   display:block!important;
@@ -163,4 +163,4 @@ body.site-entered .intro-screen{opacity:0;visibility:hidden;pointer-events:none}
   content:"3D vehicle unavailable in this browser";
   color:#bfefff;font-size:12px;text-align:center;
 }
-@media(max-width:600px){.intro-ev{width:145%!important;height:245px!important;top:18px!important}}
+@media(max-width:600px){.intro-ev{width:112%!important;height:230px!important;top:18px!important}}
