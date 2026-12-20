@@ -118,12 +118,12 @@ enterButton.addEventListener("click", () => {
   renderer.outputEncoding = THREE.sRGBEncoding;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(44, 1, 0.1, 100);
-  camera.position.set(-8.5, 4.0, 11);
+  camera.position.set(-8.0, 3.7, 10.5);
   camera.lookAt(0, 0.85, 0);
   scene.add(new THREE.HemisphereLight(0xb9edff, 0x101827, 1.65));
-  const key = new THREE.DirectionalLight(0xffffff, 2.2);
+  const key = new THREE.DirectionalLight(0xffffff, 2.8);
   key.position.set(-4, 7, 5); scene.add(key);
-  const rim = new THREE.PointLight(0x13dfff, 2.4, 13);
+  const rim = new THREE.PointLight(0x13dfff, 3.0, 15);
   rim.position.set(1, 2.2, -2); scene.add(rim);
   const car = new THREE.Group(); scene.add(car);
 
@@ -135,18 +135,57 @@ enterButton.addEventListener("click", () => {
   const tire = new THREE.MeshStandardMaterial({color:0x080d13,metalness:.2,roughness:.82});
   const alloy = new THREE.MeshStandardMaterial({color:0x9ceaff,metalness:.95,roughness:.18});
 
-  function sideShape(points, depth, material, z=0) {
-    const shape = new THREE.Shape();
-    shape.moveTo(points[0][0], points[0][1]);
-    points.slice(1).forEach(p=>shape.lineTo(p[0],p[1]));
-    shape.closePath();
-    const geo = new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:.055,bevelThickness:.045});
-    geo.translate(0,0,z-depth/2);
-    const mesh = new THREE.Mesh(geo,material); car.add(mesh); return mesh;
+  // Smooth lofted surfaces create a modern, aerodynamic hypercar silhouette.
+  function loftSurface(stations, material, thetaStart=0, thetaEnd=Math.PI*2, segments=96) {
+    const curve = new THREE.CatmullRomCurve3(stations.map(v=>new THREE.Vector3(v[0],v[1],v[2])));
+    const frames = curve.getPoints(160);
+    const vertices=[], indices=[];
+    for(let i=0;i<frames.length;i++){
+      const p=frames[i];
+      const t=i/(frames.length-1)*(stations.length-1);
+      const j=Math.min(Math.floor(t),stations.length-2);
+      const f=t-j;
+      const smooth=(a,b)=>a+(b-a)*f;
+      const bottom=smooth(stations[j][3],stations[j+1][3]);
+      const top=smooth(stations[j][4],stations[j+1][4]);
+      const width=smooth(stations[j][5],stations[j+1][5]);
+      for(let k=0;k<=segments;k++){
+        const a=thetaStart+(thetaEnd-thetaStart)*k/segments;
+        const sn=Math.sin(a), cs=Math.cos(a);
+        vertices.push(p.x, bottom+(top-bottom)*(0.5+0.5*sn), width*cs);
+      }
+    }
+    for(let i=0;i<frames.length-1;i++) for(let k=0;k<segments;k++){
+      const a=i*(segments+1)+k,b=a+segments+1;
+      indices.push(a,b,a+1,b,b+1,a+1);
+    }
+    const geo=new THREE.BufferGeometry();
+    geo.setAttribute("position",new THREE.Float32BufferAttribute(vertices,3));
+    geo.setIndex(indices); geo.computeVertexNormals();
+    const mesh=new THREE.Mesh(geo,material);
+    car.add(mesh); return mesh;
   }
-  // Sculpted low-slung chassis, canopy and rear aero deck.
-  sideShape([[-2.9,.55],[-2.55,.82],[-1.65,1.02],[-.95,1.55],[.15,1.72],[1.05,1.57],[1.85,1.05],[2.55,.88],[2.95,.62],[2.8,.42],[-2.72,.42]],1.75,paint);
-  sideShape([[-1.63,1.04],[-.83,1.54],[.12,1.63],[.94,1.49],[1.55,1.08],[.9,1.12],[-1.15,1.12]],1.42,glass,0);
+  // Stations: x, centreline placeholder, unused, lower edge, upper crown, half-width.
+  loftSurface([
+    [-2.95,0,0,.48,.70,.48],[-2.65,0,0,.40,.98,.78],
+    [-2.05,0,0,.36,1.08,.91],[-1.25,0,0,.35,1.10,.94],
+    [0,0,0,.35,1.13,.96],[1.25,0,0,.36,1.08,.93],
+    [2.15,0,0,.39,.98,.82],[2.75,0,0,.43,.78,.61],
+    [2.98,0,0,.48,.63,.30]
+  ],paint);
+  // Smooth, dark panoramic canopy with a fastback roofline.
+  loftSurface([
+    [-1.72,0,0,1.01,1.03,.48],[-1.35,0,0,1.02,1.42,.65],
+    [-.72,0,0,1.04,1.66,.68],[.15,0,0,1.04,1.69,.66],
+    [.85,0,0,1.02,1.52,.61],[1.48,0,0,.99,1.08,.48]
+  ],glass);
+  // Thin shoulder line gives the body a crisp, premium highlight.
+  const shoulderGeo=new THREE.TorusGeometry(1,.012,8,100);
+  const shoulderMat=new THREE.MeshStandardMaterial({color:0x5cecff,emissive:0x087f9b,emissiveIntensity:.8,metalness:.8});
+  for(const z of [-.89,.89]){
+    const line=new THREE.Mesh(new THREE.BoxGeometry(3.8,.018,.018),shoulderMat);
+    line.position.set(0,.91,z); car.add(line);
+  }
   // Continuous front and rear light blades.
   const frontLamp = new THREE.Mesh(new THREE.BoxGeometry(.055,.075,1.35),cyan);
   frontLamp.position.set(-2.78,.78,0); car.add(frontLamp);
