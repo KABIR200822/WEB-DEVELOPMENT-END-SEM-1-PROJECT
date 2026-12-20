@@ -164,3 +164,13 @@ body.site-entered .intro-screen{opacity:0;visibility:hidden;pointer-events:none}
   color:#bfefff;font-size:12px;text-align:center;
 }
 @media(max-width:600px){.intro-ev{width:112%!important;height:230px!important;top:18px!important}}
+
+
+/* Keep hyperlinks consistent after they have been visited. */
+a:link,
+a:visited{color:inherit;text-decoration:none}
+a:hover{color:var(--green)}
+a:focus-visible{outline:2px solid var(--green);outline-offset:4px;border-radius:3px}
+.image-credit a:link,
+.image-credit a:visited{color:#667d5b;text-decoration:underline;text-underline-offset:2px}
+.image-credit a:hover{color:#3f6e26}
