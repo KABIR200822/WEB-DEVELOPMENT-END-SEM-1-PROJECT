@@ -104,7 +104,7 @@ enterButton.addEventListener("click", () => {
 });
 
 
-// Gently auto-scroll the Electric Garage gallery; pause while visitors interact.
+// Continuously auto-scroll the Electric Garage gallery in a seamless loop.
 const garageRail = document.querySelector(".vehicle-grid");
 if (garageRail && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
   const originalCards = Array.from(garageRail.children);
@@ -115,44 +115,41 @@ if (garageRail && !window.matchMedia("(prefers-reduced-motion: reduce)").matches
     garageRail.appendChild(clone);
   });
 
-  let railPaused = false;
+  // Use the first cloned card's actual position as the loop boundary.
+  garageRail.style.scrollSnapType = "none";
+  garageRail.style.scrollBehavior = "auto";
+  let loopPoint = 0;
+  const measureLoop = () => {
+    const firstClone = garageRail.children[originalCards.length];
+    if (firstClone) loopPoint = firstClone.offsetLeft - garageRail.offsetLeft;
+  };
+  measureLoop();
+  window.addEventListener("resize", measureLoop);
+
+  let pausedUntil = 0;
   let lastFrame = 0;
-  let animationFrame = 0;
-  const speed = 22; // pixels per second
-
-  const pauseRail = () => { railPaused = true; };
-  const resumeRail = () => { railPaused = false; };
-
-  garageRail.addEventListener("mouseenter", pauseRail);
-  garageRail.addEventListener("mouseleave", resumeRail);
-  garageRail.addEventListener("focusin", pauseRail);
-  garageRail.addEventListener("focusout", resumeRail);
-  garageRail.addEventListener("touchstart", pauseRail, { passive: true });
-  garageRail.addEventListener("touchend", () => {
-    window.setTimeout(resumeRail, 1800);
-  }, { passive: true });
-  garageRail.addEventListener("wheel", () => {
-    pauseRail();
-    window.setTimeout(resumeRail, 1800);
-  }, { passive: true });
+  const speed = 32; // pixels per second
+  const pauseBriefly = () => { pausedUntil = performance.now() + 1800; };
+  garageRail.addEventListener("pointerdown", pauseBriefly);
+  garageRail.addEventListener("touchstart", pauseBriefly, { passive: true });
+  garageRail.addEventListener("wheel", pauseBriefly, { passive: true });
+  garageRail.addEventListener("keydown", pauseBriefly);
 
   const moveGarage = timestamp => {
     if (!lastFrame) lastFrame = timestamp;
     const elapsed = Math.min((timestamp - lastFrame) / 1000, 0.05);
     lastFrame = timestamp;
 
-    if (!railPaused && !document.hidden) {
-      const loopPoint = garageRail.scrollWidth / 2;
+    if (loopPoint > 0 && timestamp > pausedUntil && !document.hidden) {
       garageRail.scrollLeft += speed * elapsed;
-      if (garageRail.scrollLeft >= loopPoint) garageRail.scrollLeft -= loopPoint;
+      if (garageRail.scrollLeft >= loopPoint) {
+        garageRail.scrollLeft -= loopPoint;
+      }
     }
-    animationFrame = window.requestAnimationFrame(moveGarage);
+    window.requestAnimationFrame(moveGarage);
   };
-
-  animationFrame = window.requestAnimationFrame(moveGarage);
-  document.addEventListener("visibilitychange", () => {
-    lastFrame = 0;
-  });
+  window.requestAnimationFrame(moveGarage);
+  document.addEventListener("visibilitychange", () => { lastFrame = 0; });
 }
 
 ;
