@@ -39,6 +39,30 @@
     <label class="route-destination"><span>DESTINATION</span><input id="routeDestination" type="text" placeholder="Where are you going?" aria-label="Destination"></label>
     <button id="routeButton" type="button">Find route <span>↗</span></button>
   </div>
+  <div class="vehicle-trip-settings">
+    <label class="trip-control vehicle-choice"><span>YOUR VEHICLE</span>
+      <select id="vehicleSelect" aria-label="Select your electric vehicle">
+        <option value="nexon">Tata Nexon EV Long Range</option>
+        <option value="tiago">Tata Tiago EV Long Range</option>
+        <option value="zs">MG ZS EV</option>
+        <option value="xuv400">Mahindra XUV400 EL Pro</option>
+        <option value="kona">Hyundai Kona Electric</option>
+        <option value="atto3">BYD Atto 3</option>
+        <option value="comet">MG Comet EV</option>
+        <option value="custom">Custom vehicle…</option>
+      </select>
+    </label>
+    <label class="trip-control"><span>STARTING BATTERY</span><div class="trip-input-wrap"><input id="batteryLevel" type="number" min="1" max="100" value="80"><b>%</b></div></label>
+    <label class="trip-control"><span>MINIMUM ARRIVAL BATTERY</span><div class="trip-input-wrap"><input id="reserveLevel" type="number" min="0" max="50" value="15"><b>%</b></div></label>
+    <label class="trip-control"><span>CHARGING PRICE</span><div class="trip-input-wrap"><b>₹</b><input id="chargePrice" type="number" min="0" step="0.5" value="18"><small>/ kWh</small></div></label>
+  </div>
+  <div class="custom-vehicle-fields" id="customVehicleFields" hidden>
+    <label class="trip-control"><span>BATTERY CAPACITY (kWh)</span><input id="customBattery" type="number" min="5" max="250" step="0.1" value="40"></label>
+    <label class="trip-control"><span>ENERGY USE (kWh / 100 km)</span><input id="customEfficiency" type="number" min="5" max="50" step="0.1" value="16"></label>
+    <label class="trip-control"><span>DC CHARGING POWER (kW)</span><input id="customPower" type="number" min="3" max="500" step="1" value="50"></label>
+  </div>
+  <p class="vehicle-estimate-note" id="vehicleEstimateNote">Vehicle specifications are approximate planning values. Actual range and charging speed vary with conditions.</p>
+  <div class="trip-results" id="tripResults" hidden aria-live="polite"></div>
   <p class="route-note" id="routeNote">Your starting point is the location currently selected on the map. Use My location to start from where you are.</p>
 </div>
 <div class="stats"><article><b>⌖</b><div><strong id="stationCount">—</strong><small>Stations found</small></div></article><article><b>ϟ</b><div><strong id="fastCount">—</strong><small>Fast charging tags</small></div></article><article><b>◎</b><div><strong id="areaLabel">Not selected</strong><small>Search radius: 10 km</small></div></article></div>
