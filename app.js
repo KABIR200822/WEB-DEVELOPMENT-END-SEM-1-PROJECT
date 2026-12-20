@@ -453,20 +453,30 @@ function updateTripEstimate(distance) {
 
   note.textContent = specs.note + " Real consumption changes with speed, traffic, terrain, AC use and weather.";
   panel.hidden = false;
+  const batteryWidth = Math.max(0, Math.min(100, arrivalPercent));
+  const batteryTone = arrivalPercent <= reservePercent ? "low" : arrivalPercent <= 35 ? "mid" : "good";
   panel.innerHTML =
-    '<div class="trip-results-heading"><div><span>YOUR TRIP ESTIMATE</span><strong>' + fmt(distance) + ' km journey</strong></div><small>Planning estimate</small></div>' +
-    '<div class="trip-metric-grid">' +
-      '<article><span>ENERGY NEEDED</span><strong>' + fmt(tripEnergy) + ' kWh</strong></article>' +
-      '<article><span>CHARGING COST</span><strong>₹' + fmt(cost) + '</strong></article>' +
-      '<article><span>CHARGING STOPS</span><strong>' + stops + '</strong></article>' +
-      '<article><span>CHARGING TIME</span><strong>' + (stops ? time : "Not needed") + '</strong></article>' +
+    '<div class="trip-results-heading"><div><span>YOUR TRIP OVERVIEW</span><strong>' + fmt(distance) + ' km journey</strong></div><small>ESTIMATED · NOT LIVE DATA</small></div>' +
+    '<div class="trip-dashboard">' +
+      '<div class="trip-battery-card">' +
+        '<div class="trip-battery-top"><span>PROJECTED ARRIVAL BATTERY</span><b>' + fmt(arrivalPercent) + '%</b></div>' +
+        '<div class="battery-visual ' + batteryTone + '"><i style="width:' + batteryWidth + '%"></i></div>' +
+        '<div class="battery-scale"><span>0%</span><span>Reserve ' + fmt(reservePercent) + '%</span><span>100%</span></div>' +
+        '<p>' + (arrivalPercent >= reservePercent ? 'Your estimated arrival charge stays above your selected reserve.' : 'You will need to recharge before reaching your destination.') + '</p>' +
+      '</div>' +
+      '<div class="trip-metric-grid">' +
+        '<article><span>ENERGY REQUIRED</span><strong>' + fmt(tripEnergy) + '<small> kWh</small></strong></article>' +
+        '<article><span>EST. CHARGING COST</span><strong>₹' + fmt(cost) + '</strong></article>' +
+        '<article><span>CHARGING STOPS</span><strong>' + stops + '</strong></article>' +
+        '<article><span>CHARGING TIME</span><strong>' + (stops ? time : '—') + '</strong></article>' +
+      '</div>' +
     '</div>' +
     '<p class="trip-explanation">' +
       (stops
-        ? 'Based on your starting charge, you may need to add about ' + fmt(energyToBuy) + ' kWh during the trip. The stop count assumes charging from your reserve level to around 80% at each stop.'
+        ? 'Plan for approximately ' + fmt(energyToBuy) + ' kWh of additional energy. Stop count assumes charging from your reserve level to around 80% at each stop.'
         : 'Your current battery is estimated to cover this journey while retaining your selected arrival reserve.') +
     '</p>' +
-    '<p class="trip-disclaimer">Cost is based on your entered ₹/kWh rate and excludes charging losses, fees and detours. Charging time assumes about 65% of the vehicle’s listed peak DC power on average. This is not a live charger price or availability quote.</p>';
+    '<p class="trip-disclaimer">Estimates use your entered ₹/kWh rate and vehicle assumptions. Actual consumption, charging speed, prices, fees and detours vary. VoltMap does not receive live charger pricing or availability.</p>';
 }
 
 function syncVehicleControls() {
