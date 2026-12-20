@@ -12,7 +12,29 @@
         <div class="portal-grid"></div>
         <div class="portal-label">VOLT / 001</div>
       </div>
-      <img class="intro-ev" src="https://images.unsplash.com/photo-1566939901549-47e37fad4f9a?auto=format&fit=crop&w=1600&q=90" alt="White Tesla Model 3 electric car">
+      <div class="intro-ev" role="img" aria-label="Animated white electric sports sedan driving out of the portal">
+        <svg class="ev-illustration" viewBox="0 0 900 340" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <defs>
+            <linearGradient id="evPaint" x1="0" y1="0" x2="0.2" y2="1"><stop stop-color="#fff"/><stop offset=".48" stop-color="#dce5e3"/><stop offset="1" stop-color="#879895"/></linearGradient>
+            <linearGradient id="evGlass" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#263b3c"/><stop offset=".55" stop-color="#0c1719"/><stop offset="1" stop-color="#516365"/></linearGradient>
+            <linearGradient id="evRim" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f4f8f5"/><stop offset=".5" stop-color="#677674"/><stop offset="1" stop-color="#dce5e1"/></linearGradient>
+            <filter id="evShadow" x="-20%" y="-40%" width="140%" height="190%"><feGaussianBlur stdDeviation="9"/></filter>
+          </defs>
+          <ellipse cx="458" cy="286" rx="340" ry="24" fill="#000" opacity=".55" filter="url(#evShadow)"/>
+          <path d="M105 226 Q126 199 190 184 L282 119 Q322 91 394 84 L565 83 Q619 84 668 126 L744 174 Q785 187 808 215 L820 248 Q815 269 785 272 L132 272 Q96 266 93 247Z" fill="url(#evPaint)" stroke="#f7fffc" stroke-width="4"/>
+          <path d="M280 124 Q323 96 394 91 L557 91 Q603 93 644 130 L691 174 L227 174Z" fill="url(#evGlass)" stroke="#aab8b5" stroke-width="4"/>
+          <path d="M451 94 L451 174 M611 112 L654 174" stroke="#718381" stroke-width="4" opacity=".8"/>
+          <path d="M110 226 Q171 207 234 208 L716 208 Q773 208 811 229" fill="none" stroke="#71817e" stroke-width="3" opacity=".65"/>
+          <path d="M112 229 Q145 213 180 214 L185 237 L112 244Z" fill="#f4ffff"/>
+          <path d="M750 207 Q785 208 811 228 L804 244 L750 237Z" fill="#ff5e54"/>
+          <path d="M232 178 L683 178" stroke="#fff" stroke-width="3" opacity=".65"/>
+          <path d="M390 183 L390 196 M674 183 L674 196" stroke="#73827e" stroke-width="3"/>
+          <path d="M455 230 L560 230" stroke="#687875" stroke-width="3" stroke-linecap="round"/>
+          <g class="ev-wheel" transform="translate(250 250)"><circle r="54" fill="#11191a"/><circle r="43" fill="url(#evRim)" stroke="#202a2a" stroke-width="5"/><circle r="31" fill="none" stroke="#53615f" stroke-width="5"/><path d="M0 -34V-9 M0 9V34 M-34 0H-9 M9 0H34 M-24 -24L-7 -7 M7 7L24 24 M24 -24L7 -7 M-7 7L-24 24" stroke="#263332" stroke-width="6" stroke-linecap="round"/><circle r="8" fill="#1d2928"/></g>
+          <g class="ev-wheel" transform="translate(690 250)"><circle r="54" fill="#11191a"/><circle r="43" fill="url(#evRim)" stroke="#202a2a" stroke-width="5"/><circle r="31" fill="none" stroke="#53615f" stroke-width="5"/><path d="M0 -34V-9 M0 9V34 M-34 0H-9 M9 0H34 M-24 -24L-7 -7 M7 7L24 24 M24 -24L7 -7 M-7 7L-24 24" stroke="#263332" stroke-width="6" stroke-linecap="round"/><circle r="8" fill="#1d2928"/></g>
+          <path d="M135 271 H780" stroke="#d8e3df" stroke-width="4" opacity=".8"/>
+        </svg>
+      </div>
       <div class="portal-floor"></div>
       <span class="portal-spark spark-one">✦</span><span class="portal-spark spark-two">ϟ</span>
     </div>
@@ -88,7 +110,7 @@ soundToggle.addEventListener("click", function () {
 document.getElementById("enterSite").addEventListener("click", function () {
   document.body.classList.remove("intro-active");
   document.body.classList.add("site-entered");
-  document.getElementById("explore").scrollIntoView({ behavior: "smooth" });
+  window.scrollTo({ top: 0, behavior: "smooth" });
 });
 </script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script src="app.js"></script></body></html>
