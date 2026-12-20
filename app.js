@@ -550,14 +550,19 @@ async function planRoute() {
       routeElements = stationData.elements || [];
     } catch (primaryError) {
       console.warn("Full route charger query failed; retrying in smaller segments.", primaryError);
-      const segmentResults = await Promise.all(routePoints.map(async point => {
-        const circleQuery = '[out:json][timeout:25];(' +
-          'node["amenity"="charging_station"](around:3500,' + point[0] + ',' + point[1] + ');' +
-          'way["amenity"="charging_station"](around:3500,' + point[0] + ',' + point[1] + ');' +
-          'relation["amenity"="charging_station"](around:3500,' + point[0] + ',' + point[1] + ');' +
+      const routeSegments = [];
+      for (let i = 0; i < routePoints.length - 1; i += 3) {
+        routeSegments.push(routePoints.slice(i, Math.min(i + 4, routePoints.length)));
+      }
+      const segmentResults = await Promise.all(routeSegments.map(async segment => {
+        const segmentCoordinates = segment.map(point => point[0] + "," + point[1]).join(",");
+        const segmentQuery = '[out:json][timeout:35];(' +
+          'node["amenity"="charging_station"](around:3500,' + segmentCoordinates + ');' +
+          'way["amenity"="charging_station"](around:3500,' + segmentCoordinates + ');' +
+          'relation["amenity"="charging_station"](around:3500,' + segmentCoordinates + ');' +
           ');out center tags;';
         try {
-          const result = await fetchOverpass(circleQuery);
+          const result = await fetchOverpass(segmentQuery);
           return result.elements || [];
         } catch (segmentError) {
           console.warn("A route segment charger query failed.", segmentError);
