@@ -13,6 +13,10 @@ let center = DEFAULT_CENTER;
 let area = "Bengaluru (default view)";
 let userMarker = null;
 let selectedMarker = null;
+let routeLine = null;
+let routeMode = false;
+let routePoints = [];
+let routeDestinationName = "";
 
 const el = {
   status: document.getElementById("statusText"),
@@ -125,7 +129,12 @@ function render() {
   const connector = el.connector.value;
 
   const shown = stations
-    .map(station => { station.distance = distanceKm(center, station.coords); return station; })
+    .map(station => {
+      station.distance = routeMode
+        ? distanceToRouteKm(station.coords, routePoints)
+        : distanceKm(center, station.coords);
+      return station;
+    })
     .filter(station =>
       (station.name.toLowerCase().includes(query) ||
        (station.operator || "").toLowerCase().includes(query) ||
@@ -209,6 +218,7 @@ async function load(lat, lon, label) {
   center = [lat, lon];
   area = label || "Selected area";
   el.area.textContent = area.length > 19 ? area.slice(0, 17) + "…" : area;
+  clearRoute();
   map.setView(center, 13);
   status("Searching OpenStreetMap near " + area + "…", "Loading nearby charging stations…");
   el.result.textContent = "Loading…";
@@ -253,6 +263,7 @@ async function load(lat, lon, label) {
     return;
   }
 
+  routeMode = false;
   stations = (data.elements || []).map(element => {
     const coords = element.type === "node"
       ? [element.lat, element.lon]
@@ -275,6 +286,193 @@ async function load(lat, lon, label) {
       : "No stations are mapped within approximately 10 km of this area. Try another location.",
     "Select a station card or map marker to inspect details."
   );
+}
+
+
+function clearRoute() {
+  routeMode = false;
+  routePoints = [];
+  routeDestinationName = "";
+  if (routeLine) {
+    map.removeLayer(routeLine);
+    routeLine = null;
+  }
+  const note = document.getElementById("routeNote");
+  if (note) note.textContent = "Your starting point is the location currently selected on the map. Use My location to start from where you are.";
+}
+
+function sampleRoute(points, spacingKm = 5) {
+  const sampled = [points[0]];
+  let accumulated = 0;
+  for (let i = 1; i < points.length; i++) {
+    const previous = points[i - 1];
+    const current = points[i];
+    accumulated += distanceKm(previous, current);
+    if (accumulated >= spacingKm) {
+      sampled.push(current);
+      accumulated = 0;
+    }
+  }
+  if (sampled[sampled.length - 1] !== points[points.length - 1]) {
+    sampled.push(points[points.length - 1]);
+  }
+  if (sampled.length > 28) {
+    const reduced = [];
+    const step = (sampled.length - 1) / 27;
+    for (let i = 0; i < 28; i++) reduced.push(sampled[Math.round(i * step)]);
+    return reduced;
+  }
+  return sampled;
+}
+
+function distanceToRouteKm(point, route) {
+  if (!route || !route.length) return distanceKm(center, point);
+  let nearest = Infinity;
+  for (const routePoint of route) {
+    nearest = Math.min(nearest, distanceKm(point, routePoint));
+  }
+  return nearest;
+}
+
+async function fetchOverpass(query) {
+  const endpoints = [
+    "https://overpass-api.de/api/interpreter",
+    "https://overpass.kumi.systems/api/interpreter",
+    "https://overpass.private.coffee/api/interpreter"
+  ];
+  let lastError;
+  for (const endpoint of endpoints) {
+    try {
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
+        body: "data=" + encodeURIComponent(query)
+      });
+      if (!response.ok) throw Error("HTTP " + response.status + " from " + new URL(endpoint).hostname);
+      return await response.json();
+    } catch (error) {
+      lastError = error;
+      console.warn("Overpass endpoint failed:", endpoint, error);
+    }
+  }
+  throw lastError || Error("Charging data servers unavailable");
+}
+
+async function planRoute() {
+  const destinationInput = document.getElementById("routeDestination");
+  const destinationQuery = destinationInput.value.trim();
+  if (!destinationQuery) {
+    status("Enter a destination to plan a charging route.");
+    destinationInput.focus();
+    return;
+  }
+
+  const button = document.getElementById("routeButton");
+  button.disabled = true;
+  button.textContent = "Planning…";
+  status("Finding your destination…", "Geocoding destination and calculating a driving route…");
+
+  try {
+    const geoResponse = await fetch(
+      "https://nominatim.openstreetmap.org/search?format=json&limit=1&q=" +
+      encodeURIComponent(destinationQuery),
+      { headers: { "Accept-Language": "en" } }
+    );
+    if (!geoResponse.ok) throw Error("Destination search failed");
+    const places = await geoResponse.json();
+    if (!places.length) throw Error("Destination not found. Try a more specific place name.");
+
+    const destination = [Number(places[0].lat), Number(places[0].lon)];
+    const destinationLabel = places[0].display_name.split(",").slice(0, 2).join(",");
+    const routeResponse = await fetch(
+      "https://router.project-osrm.org/route/v1/driving/" +
+      center[1] + "," + center[0] + ";" + destination[1] + "," + destination[0] +
+      "?overview=full&geometries=geojson"
+    );
+    if (!routeResponse.ok) throw Error("The route service is unavailable. Please try again.");
+    const routeData = await routeResponse.json();
+    if (!routeData.routes || !routeData.routes.length) {
+      throw Error("No driving route found between these locations.");
+    }
+
+    const route = routeData.routes[0];
+    const coordinates = route.geometry.coordinates.map(pair => [pair[1], pair[0]]);
+    routePoints = sampleRoute(coordinates, 5);
+    routeDestinationName = destinationLabel;
+    routeMode = true;
+
+    if (routeLine) map.removeLayer(routeLine);
+    routeLine = L.polyline(coordinates, {
+      color: "#2879d0", weight: 5, opacity: 0.88,
+      lineCap: "round", lineJoin: "round"
+    }).addTo(map);
+
+    const startMarker = L.circleMarker(center, {
+      radius: 7, color: "#fff", weight: 2, fillColor: "#2879d0", fillOpacity: 1
+    }).addTo(markers).bindPopup("Route starting point");
+    const endMarker = L.circleMarker(destination, {
+      radius: 8, color: "#fff", weight: 2, fillColor: "#e58a35", fillOpacity: 1
+    }).addTo(markers).bindPopup("Destination: " + safe(destinationLabel));
+
+    const routeSamples = routePoints.map(point => point[0] + "," + point[1]).join(",");
+    const query = '[out:json][timeout:45];(' +
+      'node["amenity"="charging_station"](around:3500,' + routeSamples + ');' +
+      'way["amenity"="charging_station"](around:3500,' + routeSamples + ');' +
+      'relation["amenity"="charging_station"](around:3500,' + routeSamples + ');' +
+      ');out center tags;';
+    status("Finding charging stations along your route…", "Searching within 3.5 km of sampled points along the driving route…");
+    el.result.textContent = "Searching route…";
+    el.list.innerHTML = '<div class="empty loading-state"><b>↻</b><strong>Scanning your route</strong><p>Looking for mapped EV charging stations along the journey.</p></div>';
+
+    const stationData = await fetchOverpass(query);
+    const unique = new Map();
+    (stationData.elements || []).forEach(element => {
+      const coords = element.type === "node"
+        ? [element.lat, element.lon]
+        : element.center ? [element.center.lat, element.center.lon] : null;
+      if (!coords) return;
+      const tags = element.tags || {};
+      const id = element.type + "-" + element.id;
+      const distanceFromRoute = distanceToRouteKm(coords, routePoints);
+      if (distanceFromRoute <= 3.8) {
+        unique.set(id, {
+          id, name: stationName(tags), operator: tags.operator || "",
+          tags, coords
+        });
+      }
+    });
+
+    stations = [...unique.values()];
+    markers.clearLayers();
+    startMarker.addTo(markers);
+    endMarker.addTo(markers);
+    routeLine.addTo(map);
+    render();
+    map.fitBounds(routeLine.getBounds().pad(0.12), { maxZoom: 13 });
+
+    const km = (route.distance / 1000).toFixed(1);
+    const mins = Math.round(route.duration / 60);
+    const hours = Math.floor(mins / 60);
+    const timeText = hours ? hours + " hr " + (mins % 60) + " min" : mins + " min";
+    document.getElementById("routeNote").textContent =
+      "Driving route: " + km + " km · estimated " + timeText +
+      " · chargers shown within approximately 3.5 km of the route.";
+    status(
+      stations.length
+        ? stations.length + " mapped charging station(s) found along the route to " + destinationLabel + "."
+        : "No mapped charging stations were found along this route. Try another destination.",
+      "Blue line: driving route · Green markers: mapped charging stations · Orange marker: destination."
+    );
+    el.area.textContent = "Route · " + km + " km";
+  } catch (error) {
+    console.error(error);
+    clearRoute();
+    status(error.message || "Could not plan this route. Try again later.");
+    document.getElementById("routeNote").textContent = "Route planning failed. Check the destination and try again.";
+  } finally {
+    button.disabled = false;
+    button.innerHTML = 'Find route <span>↗</span>';
+  }
 }
 
 function locate() {
@@ -337,6 +535,9 @@ document.getElementById("placeSearch").addEventListener("keydown", event => {
   if (event.key === "Enter") search();
 });
 document.getElementById("refreshButton").onclick = () => load(center[0], center[1], area);
+document.getElementById("routeButton").addEventListener("click", planRoute);
+document.getElementById("routeDestination").addEventListener("keydown", event => { if (event.key === "Enter") planRoute(); });
+document.getElementById("routeOrigin").addEventListener("change", event => { if (event.target.value.trim() && event.target.value.trim().toLowerCase() !== "current map area") document.getElementById("routeNote").textContent = "To use a different starting point, search for that area above first, then plan your route."; });
 el.filter.addEventListener("input", render);
 el.connector.addEventListener("change", render);
 
@@ -359,4 +560,5 @@ fitControl.onAdd = () => {
 };
 fitControl.addTo(map);
 
+document.getElementById("routeOrigin").value = "Bengaluru (default start)";
 load(DEFAULT_CENTER[0], DEFAULT_CENTER[1], area);
