@@ -12,9 +12,6 @@
         <div class="portal-grid"></div>
         <div class="portal-label">VOLT / 001</div>
       </div>
-      <div class="intro-ev" role="img" aria-label="Animated three-dimensional futuristic electric hypercar">
-        <canvas id="ev3dCanvas"></canvas>
-      </div>
       <div class="portal-floor"></div>
       <span class="portal-spark spark-one">✦</span><span class="portal-spark spark-two">ϟ</span>
     </div>
@@ -31,7 +28,6 @@
 <div class="explorer"><aside><div class="panel-head"><div><h3>Nearby stations</h3><small id="resultLabel">Waiting for location</small></div><button id="refreshButton" aria-label="Refresh">↻</button></div><div class="filters"><input id="stationFilter" placeholder="Filter station names..."><select id="connectorFilter" aria-label="Connector filter"><option value="all">All connectors</option><option value="ccs">CCS</option><option value="type2">Type 2</option><option value="chademo">CHAdeMO</option><option value="type1">Type 1</option></select></div><div id="stationList" class="station-list"><div class="empty"><b>⌖</b><strong>Ready when you are</strong><p>Use your location or search for a place to load nearby charging stations.</p></div></div><p class="disclaimer">Data is community-maintained and may be incomplete or out of date. Confirm details with the operator before travelling.</p></aside><div class="map-wrap"><div id="map"></div><div class="map-legend">🟢 Charging station <span>© OpenStreetMap</span></div><div id="mapHint" class="map-hint">Search an area or share your location to get started.</div></div></div></main>
 <section id="how" class="how"><p class="eyebrow">MADE FOR THE ROAD</p><h2>From search to charge in three steps.</h2><div class="steps"><article><i>01</i><h3>Find your area</h3><p>Use your location or search for a destination to see nearby charging points.</p></article><article><i>02</i><h3>Compare stations</h3><p>Review station details, connector tags and capacity information when listed.</p></article><article><i>03</i><h3>Get directions</h3><p>Open a station in your preferred map service and plan your route.</p></article></div></section>
 <footer><a class="brand" href="#"><b>ϟ</b> volt<span>map</span></a><span>Built to make electric journeys easier.</span><span>Map data © OpenStreetMap contributors</span></footer>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 document.body.classList.add("intro-active");
 const introCar = document.querySelector(".intro-ev");
@@ -100,144 +96,6 @@ enterButton.addEventListener("click", () => {
   window.scrollTo({ top: 0, left: 0, behavior: "auto" });
 });
 
-/* Procedural 3D concept EV built with Three.js */
-(function initConceptEV3D() {
-  const canvas = document.getElementById("ev3dCanvas");
-  const host = document.querySelector(".intro-ev");
-  if (!canvas || !host || !window.THREE) return;
-  const THREE = window.THREE;
-  let renderer;
-  try {
-    renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
-  } catch (error) {
-    host.classList.add("ev3d-unavailable");
-    return;
-  }
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  renderer.setClearColor(0x000000, 0);
-  renderer.outputEncoding = THREE.sRGBEncoding;
-  const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(44, 1, 0.1, 100);
-  camera.position.set(-8.0, 3.7, 10.5);
-  camera.lookAt(0, 0.85, 0);
-  scene.add(new THREE.HemisphereLight(0xb9edff, 0x101827, 1.65));
-  const key = new THREE.DirectionalLight(0xffffff, 2.8);
-  key.position.set(-4, 7, 5); scene.add(key);
-  const rim = new THREE.PointLight(0x13dfff, 3.0, 15);
-  rim.position.set(1, 2.2, -2); scene.add(rim);
-  const car = new THREE.Group(); scene.add(car);
-
-  const paint = new THREE.MeshStandardMaterial({color:0x9fb9c7,metalness:.88,roughness:.2});
-  const dark = new THREE.MeshStandardMaterial({color:0x071522,metalness:.55,roughness:.16});
-  const glass = new THREE.MeshPhysicalMaterial({color:0x092236,metalness:.45,roughness:.08,clearcoat:1,clearcoatRoughness:.04});
-  const cyan = new THREE.MeshStandardMaterial({color:0x24eaff,emissive:0x00bfff,emissiveIntensity:2.8,metalness:.35,roughness:.2});
-  const red = new THREE.MeshStandardMaterial({color:0xff315d,emissive:0xff123f,emissiveIntensity:1.6});
-  const tire = new THREE.MeshStandardMaterial({color:0x080d13,metalness:.2,roughness:.82});
-  const alloy = new THREE.MeshStandardMaterial({color:0x9ceaff,metalness:.95,roughness:.18});
-
-  // Smooth lofted surfaces create a modern, aerodynamic hypercar silhouette.
-  function loftSurface(stations, material, thetaStart=0, thetaEnd=Math.PI*2, segments=96) {
-    const curve = new THREE.CatmullRomCurve3(stations.map(v=>new THREE.Vector3(v[0],v[1],v[2])));
-    const frames = curve.getPoints(160);
-    const vertices=[], indices=[];
-    for(let i=0;i<frames.length;i++){
-      const p=frames[i];
-      const t=i/(frames.length-1)*(stations.length-1);
-      const j=Math.min(Math.floor(t),stations.length-2);
-      const f=t-j;
-      const smooth=(a,b)=>a+(b-a)*f;
-      const bottom=smooth(stations[j][3],stations[j+1][3]);
-      const top=smooth(stations[j][4],stations[j+1][4]);
-      const width=smooth(stations[j][5],stations[j+1][5]);
-      for(let k=0;k<=segments;k++){
-        const a=thetaStart+(thetaEnd-thetaStart)*k/segments;
-        const sn=Math.sin(a), cs=Math.cos(a);
-        vertices.push(p.x, bottom+(top-bottom)*(0.5+0.5*sn), width*cs);
-      }
-    }
-    for(let i=0;i<frames.length-1;i++) for(let k=0;k<segments;k++){
-      const a=i*(segments+1)+k,b=a+segments+1;
-      indices.push(a,b,a+1,b,b+1,a+1);
-    }
-    const geo=new THREE.BufferGeometry();
-    geo.setAttribute("position",new THREE.Float32BufferAttribute(vertices,3));
-    geo.setIndex(indices); geo.computeVertexNormals();
-    const mesh=new THREE.Mesh(geo,material);
-    car.add(mesh); return mesh;
-  }
-  // Stations: x, centreline placeholder, unused, lower edge, upper crown, half-width.
-  loftSurface([
-    [-2.95,0,0,.48,.70,.48],[-2.65,0,0,.40,.98,.78],
-    [-2.05,0,0,.36,1.08,.91],[-1.25,0,0,.35,1.10,.94],
-    [0,0,0,.35,1.13,.96],[1.25,0,0,.36,1.08,.93],
-    [2.15,0,0,.39,.98,.82],[2.75,0,0,.43,.78,.61],
-    [2.98,0,0,.48,.63,.30]
-  ],paint);
-  // Smooth, dark panoramic canopy with a fastback roofline.
-  loftSurface([
-    [-1.72,0,0,1.01,1.03,.48],[-1.35,0,0,1.02,1.42,.65],
-    [-.72,0,0,1.04,1.66,.68],[.15,0,0,1.04,1.69,.66],
-    [.85,0,0,1.02,1.52,.61],[1.48,0,0,.99,1.08,.48]
-  ],glass);
-  // Thin shoulder line gives the body a crisp, premium highlight.
-  const shoulderGeo=new THREE.TorusGeometry(1,.012,8,100);
-  const shoulderMat=new THREE.MeshStandardMaterial({color:0x5cecff,emissive:0x087f9b,emissiveIntensity:.8,metalness:.8});
-  for(const z of [-.89,.89]){
-    const line=new THREE.Mesh(new THREE.BoxGeometry(3.8,.018,.018),shoulderMat);
-    line.position.set(0,.91,z); car.add(line);
-  }
-  // Continuous front and rear light blades.
-  const frontLamp = new THREE.Mesh(new THREE.BoxGeometry(.055,.075,1.35),cyan);
-  frontLamp.position.set(-2.78,.78,0); car.add(frontLamp);
-  const rearLamp = new THREE.Mesh(new THREE.BoxGeometry(.05,.065,1.38),red);
-  rearLamp.position.set(2.77,.72,0); car.add(rearLamp);
-  // Floating roof spine and side sill accent.
-  const spine = new THREE.Mesh(new THREE.BoxGeometry(1.85,.025,.035),cyan);
-  spine.position.set(-.02,1.67,0); car.add(spine);
-  const sill = new THREE.Mesh(new THREE.BoxGeometry(4.4,.035,.035),cyan);
-  sill.position.set(.05,.48,.89); car.add(sill);
-  // Four fixed aero wheels with turbine-like spokes.
-  for (const x of [-1.82,1.82]) for (const z of [-.91,.91]) {
-    const wheel = new THREE.Group();
-    wheel.position.set(x,.57,z);
-    const wheelGeo = new THREE.CylinderGeometry(.53,.53,.24,48);
-    const wheelMesh = new THREE.Mesh(wheelGeo,tire);
-    wheelMesh.rotation.x=Math.PI/2; wheel.add(wheelMesh);
-    const rimGeo = new THREE.CylinderGeometry(.39,.39,.255,12);
-    const rim = new THREE.Mesh(rimGeo,alloy); rim.rotation.x=Math.PI/2; wheel.add(rim);
-    for(let i=0;i<8;i++){
-      const spoke = new THREE.Mesh(new THREE.BoxGeometry(.055,.69,.045),alloy);
-      spoke.position.y=.0; spoke.rotation.z=i*Math.PI/4; spoke.position.x=Math.sin(i*Math.PI/4)*.17; spoke.position.y=Math.cos(i*Math.PI/4)*.17;
-      wheel.add(spoke);
-    }
-    const hub = new THREE.Mesh(new THREE.CylinderGeometry(.105,.105,.27,24),dark);
-    hub.rotation.x=Math.PI/2; wheel.add(hub);
-    car.add(wheel);
-  }
-  // Subtle underbody cyan glow and ground shadow.
-  const underglow = new THREE.PointLight(0x00cfff,1.7,6);
-  underglow.position.set(0,.25,0); car.add(underglow);
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(8,4),new THREE.MeshBasicMaterial({color:0x00bfff,transparent:true,opacity:.08}));
-  floor.rotation.x=-Math.PI/2; floor.position.y=.02; scene.add(floor);
-
-  function resize(){
-    const w=Math.max(host.clientWidth,320), h=Math.max(host.clientHeight,180);
-    renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix();
-  }
-  resize();
-  if (window.ResizeObserver) new ResizeObserver(resize).observe(host);
-  const start=performance.now();
-  function render(now){
-    const t=(now-start)/1000;
-    const p=Math.min(t/2.35,1);
-    const ease=1-Math.pow(1-p,3);
-    car.position.x=0;
-    car.rotation.y=-.08 + .08*ease;
-    car.position.y=.02+Math.sin(t*2)*.018;
-    renderer.render(scene,camera);
-    if(p<1 || !document.body.classList.contains("site-entered")) requestAnimationFrame(render);
-  }
-  requestAnimationFrame(render);
-})();
+;
 </script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script src="app.js"></script></body></html>
