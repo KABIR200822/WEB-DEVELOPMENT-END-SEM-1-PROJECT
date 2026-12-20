@@ -117,9 +117,9 @@ enterButton.addEventListener("click", () => {
   renderer.setClearColor(0x000000, 0);
   renderer.outputEncoding = THREE.sRGBEncoding;
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
-  camera.position.set(-6.5, 3.0, 7.5);
-  camera.lookAt(0, 0.8, 0);
+  const camera = new THREE.PerspectiveCamera(44, 1, 0.1, 100);
+  camera.position.set(-8.5, 4.0, 11);
+  camera.lookAt(0, 0.85, 0);
   scene.add(new THREE.HemisphereLight(0xb9edff, 0x101827, 1.65));
   const key = new THREE.DirectionalLight(0xffffff, 2.2);
   key.position.set(-4, 7, 5); scene.add(key);
@@ -192,8 +192,8 @@ enterButton.addEventListener("click", () => {
     const t=(now-start)/1000;
     const p=Math.min(t/2.35,1);
     const ease=1-Math.pow(1-p,3);
-    car.position.x=7.2*(1-ease);
-    car.rotation.y=-.12 + .12*ease;
+    car.position.x=0;
+    car.rotation.y=-.08 + .08*ease;
     car.position.y=.02+Math.sin(t*2)*.018;
     renderer.render(scene,camera);
     if(p<1 || !document.body.classList.contains("site-entered")) requestAnimationFrame(render);
