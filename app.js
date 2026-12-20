@@ -125,7 +125,7 @@ function render() {
   const connector = el.connector.value;
 
   const shown = stations
-    .map(station => ({ ...station, distance: distanceKm(center, station.coords) }))
+    .map(station => { station.distance = distanceKm(center, station.coords); return station; })
     .filter(station =>
       (station.name.toLowerCase().includes(query) ||
        (station.operator || "").toLowerCase().includes(query) ||
@@ -186,7 +186,7 @@ function render() {
       addressBlock +
       '<div class="station-facts">' + operator + capacity + output + "</div>" +
       '<div class="tag-row">' + badges +
-      (isFast(station.tags) ? '<span class="tag fast-tag">50 kW+ / fast tag</span>' : "") + "</div>" +
+      (isFast(station.tags) ? '<span class="tag fast-tag">Fast / rapid tag</span>' : "") + "</div>" +
       '<a class="station-directions" href="' + directionsUrl(station.coords) +
       '" target="_blank" rel="noopener noreferrer">Directions <span>↗</span></a>';
 
