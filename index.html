@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#102e28">
+  <meta name="theme-color" content="#111e23">
   <meta name="description" content="Find nearby EV chargers, explore station details and plan electric journeys with VoltMap.">
   <title>VoltMap — EV Charging Discovery</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
@@ -23,19 +23,18 @@
   </div>
 </header>
 <main id="main">
-  <section class="hero shell" aria-labelledby="hero-title">
+  <section class="hero" aria-labelledby="hero-title">
     <div class="hero-content">
-      <p class="eyebrow"><span class="eyebrow-dot"></span> EV charging discovery</p>
-      <h1 id="hero-title">Go further.<br><em>Charge smarter.</em></h1>
-      <p class="intro">Find the right charging station, explore connectors and plan your next electric journey.</p>
+      <h1 id="hero-title">Find your next<br><em>charge.</em></h1>
+      <p class="intro">Compare nearby EV chargers or plan charging stops along your route.</p>
       <div class="search" role="search">
         <span class="search-icon" aria-hidden="true"></span>
         <input id="placeSearch" type="search" placeholder="Search a city or area" aria-label="Search for a city, neighbourhood or landmark">
         <button id="searchButton" type="button">Search <span aria-hidden="true">→</span></button>
       </div>
       <div class="hero-links">
-        <a href="#plan">Plan a longer trip <span aria-hidden="true">↗</span></a>
-        <span>Powered by OpenStreetMap</span>
+        <a href="#plan">Plan a trip <span aria-hidden="true">↗</span></a>
+        <a href="#explore">Explore the map <span aria-hidden="true">↓</span></a>
       </div>
     </div>
     <div class="hero-art">
