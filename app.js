@@ -1,3 +1,31 @@
+// Keep the gallery usable without map services, and respect reduced-motion settings.
+const galleryRail = document.getElementById("garageRail");
+function moveGallery(direction) {
+  const card = galleryRail.querySelector(".vehicle-card");
+  if (!card) return;
+  const gap = parseFloat(getComputedStyle(galleryRail).columnGap) || 0;
+  galleryRail.scrollBy({
+    left: direction * (card.getBoundingClientRect().width + gap),
+    behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"
+  });
+}
+document.getElementById("galleryPrev").addEventListener("click", () => moveGallery(-1));
+document.getElementById("galleryNext").addEventListener("click", () => moveGallery(1));
+
+function revealExplorer() {
+  document.getElementById("explore").scrollIntoView({ block: "start" });
+}
+
+// Provide a usable error state instead of a blank map if the CDN fails.
+if (typeof L === "undefined") {
+  const message = "The map library could not load. Check your internet connection and refresh.";
+  document.getElementById("statusText").textContent = message;
+  document.getElementById("mapHint").textContent = message;
+  document.getElementById("routeNote").textContent = message;
+  ["locateTop", "locateButton", "searchButton", "refreshButton", "routeButton"].forEach(id => {
+    document.getElementById(id).disabled = true;
+  });
+} else {
 const DEFAULT_CENTER = [12.9716, 77.5946];
 const RADIUS = 10000;
 
@@ -203,7 +231,7 @@ function render() {
       : '<p class="station-address muted">Address not listed in OpenStreetMap</p>';
 
     item.innerHTML =
-      '<div class="station-card-top"><h4>' + safe(station.name) + '</h4><span class="station-distance">' +
+      '<div class="station-card-top"><h4><button type="button" class="station-name">' + safe(station.name) + '</button></h4><span class="station-distance">' +
       station.distance.toFixed(1) + ' km</span></div>' +
       addressBlock +
       '<div class="station-facts">' + operator + capacity + output + "</div>" +
@@ -232,11 +260,13 @@ async function load(lat, lon, label) {
   area = label || "Selected area";
   const routeOrigin = document.getElementById("routeOrigin");
   if (routeOrigin) routeOrigin.value = area;
-  el.area.textContent = area.length > 19 ? area.slice(0, 17) + "…" : area;
+  el.area.textContent = area;
   clearRoute();
   map.setView(center, 13);
   status("Searching OpenStreetMap near " + area + "…", "Loading nearby charging stations…");
   el.result.textContent = "Loading…";
+  el.count.textContent = "—";
+  el.fast.textContent = "—";
   el.list.innerHTML = '<div class="empty loading-state"><b>↻</b><strong>Finding nearby stations</strong><p>Retrieving community-mapped charging points.</p></div>';
 
   const query = '[out:json][timeout:25];(node["amenity"="charging_station"](around:' +
@@ -459,7 +489,7 @@ function updateTripEstimate(distance) {
     '<div class="trip-results-heading"><div><span>YOUR TRIP OVERVIEW</span><strong>' + fmt(distance) + ' km journey</strong></div><small>ESTIMATED · NOT LIVE DATA</small></div>' +
     '<div class="trip-dashboard">' +
       '<div class="trip-battery-card">' +
-        '<div class="trip-battery-top"><span>PROJECTED ARRIVAL BATTERY</span><b>' + fmt(arrivalPercent) + '%</b></div>' +
+        '<div class="trip-battery-top"><span>ARRIVAL BATTERY WITHOUT RECHARGING</span><b>' + fmt(arrivalPercent) + '%</b></div>' +
         '<div class="battery-visual ' + batteryTone + '"><i style="width:' + batteryWidth + '%"></i></div>' +
         '<div class="battery-scale"><span>0%</span><span>Reserve ' + fmt(reservePercent) + '%</span><span>100%</span></div>' +
         '<p>' + (arrivalPercent >= reservePercent ? 'Your estimated arrival charge stays above your selected reserve.' : 'You will need to recharge before reaching your destination.') + '</p>' +
@@ -490,6 +520,7 @@ async function planRoute() {
   const destinationQuery = destinationInput.value.trim();
   if (!destinationQuery) {
     status("Enter a destination to plan a charging route.");
+    document.getElementById("routeNote").textContent = "Enter a destination to plan a charging route.";
     destinationInput.focus();
     return;
   }
@@ -498,6 +529,7 @@ async function planRoute() {
   button.disabled = true;
   button.textContent = "Planning…";
   status("Finding your destination…", "Geocoding destination and calculating a driving route…");
+  document.getElementById("routeNote").textContent = "Finding your destination and calculating the route…";
 
   try {
     const geoResponse = await fetch(
@@ -550,6 +582,7 @@ async function planRoute() {
       ');out center tags;';
     status("Finding charging stations along your route…", "Searching within 3.5 km of the driving route…");
     el.result.textContent = "Searching route…";
+    document.getElementById("routeNote").textContent = "Finding mapped chargers along your route…";
     el.list.innerHTML = '<div class="empty loading-state"><b>↻</b><strong>Scanning your route</strong><p>Looking for mapped EV charging stations along the journey.</p></div>';
 
     // First try one compact linestring request. If a public Overpass server
@@ -648,6 +681,7 @@ async function planRoute() {
 }
 
 function locate() {
+  revealExplorer();
   if (!navigator.geolocation) {
     status("Location is not supported. Search for a city or area instead.");
     return;
@@ -675,8 +709,11 @@ async function search() {
   const query = document.getElementById("placeSearch").value.trim();
   if (!query) {
     status("Enter a city, neighbourhood or landmark to search.");
+    document.getElementById("placeSearch").focus();
+    document.getElementById("placeSearch").placeholder = "Enter a city or landmark first";
     return;
   }
+  revealExplorer();
   status("Finding " + query + "…", "Searching for the selected place…");
   try {
     const response = await fetch(
@@ -741,3 +778,4 @@ fitControl.addTo(map);
 
 document.getElementById("routeOrigin").value = "Bengaluru (default start)";
 load(DEFAULT_CENTER[0], DEFAULT_CENTER[1], area);
+}

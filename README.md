@@ -15,6 +15,7 @@ VoltMap is a responsive web application for discovering electric vehicle chargin
 - OpenStreetMap map tiles and charging-station data
 - Overpass API for station queries
 - Nominatim for place search
+- OSRM for route planning
 
 ## Run locally
 1. Clone this repository.
@@ -28,6 +29,11 @@ VoltMap is a responsive web application for discovering electric vehicle chargin
 - styles.css — responsive styling
 - app.js — map, place search, filters and station data
 
+## Interface
+The map-first layout puts station discovery and filtering first, followed by trip planning and the manually navigable EV gallery. The trip planner uses the selected map area as its starting point and estimates charging stops, energy, time and cost from approximate vehicle profiles or custom values. Route geometry comes from OSRM.
+
+The hero photograph is the previously used Unsplash image (photo ID 1763542950623-725ca5be52ec), stored in images/ev-charging.jpg.
+
 ## Data accuracy
 Station information comes from community-maintained OpenStreetMap data and may be incomplete or outdated. Missing connector or power tags do not mean a station lacks that connector or capability.
 
@@ -37,3 +43,4 @@ Browser location is requested only when the visitor selects a location button. I
 
 ## Attribution
 Map data © OpenStreetMap contributors. This project uses Leaflet and public OpenStreetMap services. Follow the usage policies of the public Nominatim and Overpass services.
+
