@@ -1,46 +1,91 @@
-<!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#101b18"><title>VoltMap — EV Charging Discovery</title><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><link rel="stylesheet" href="styles.css"></head>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102e28">
+  <meta name="description" content="Find nearby EV chargers, explore station details and plan electric journeys with VoltMap.">
+  <title>VoltMap — EV Charging Discovery</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
 <body>
-<div class="intro-screen" id="introScreen">
-  <div class="intro-content">
-    <p class="intro-kicker"><span>ϟ</span> THE FUTURE IS ELECTRIC</p>
-    <button class="sound-toggle" id="soundToggle" type="button" aria-pressed="false">◖)) Sound off</button>
-    <h1 class="intro-title">A new way<br>to <em>move.</em></h1>
-    <div class="portal">
-      <div class="portal-glow"></div>
-      <div class="portal-screen">
-        <div class="portal-grid"></div>
-        <div class="portal-label">VOLT / 001</div>
-      </div>
-      <div class="portal-floor"></div>
-      <span class="portal-spark spark-one">✦</span><span class="portal-spark spark-two">ϟ</span>
-    </div>
-    <p class="intro-subtitle">Find your charge. Own the road.</p>
-    <button class="enter-button" id="enterSite">Search stations <span>↗</span></button>
-    <p class="intro-footnote">VOLTMap · ELECTRIC CHARGING DISCOVERY</p>
+<a class="skip-link" href="#explore">Skip to station explorer</a>
+<header class="topbar">
+  <div class="shell nav-inner">
+    <a class="brand" href="#" aria-label="VoltMap home"><b aria-hidden="true">ϟ</b>volt<span>map</span></a>
+    <nav aria-label="Main navigation">
+      <a href="#explore">Explore chargers</a>
+      <a href="#plan">Trip planner</a>
+      <a href="#electric-garage">EV garage</a>
+    </nav>
+    <button id="locateTop" class="outline" type="button"><span aria-hidden="true">⌖</span> My location</button>
   </div>
-</div>
-<header class="topbar"><a class="brand" href="#"><b>ϟ</b> volt<span>map</span></a><nav><a href="#electric-garage">Electric garage</a><a href="#explore">Explore</a><a href="#how">How it works</a><small>● OPEN MAP DATA</small></nav><button id="locateTop" class="outline">⌖ My location</button></header>
-<section class="hero"><div><p class="eyebrow">CHARGING, WITHOUT THE GUESSWORK</p><h1>Your next charge<br>is <em>closer than you think.</em></h1><p class="intro">Discover EV charging points around you. Compare station details and get directions.</p><div class="search"><span>⌕</span><input id="placeSearch" placeholder="Search a city or area..." aria-label="Search a city or area"><button id="searchButton">Search</button></div><p class="note">✦ Powered by OpenStreetMap community data</p></div><div class="hero-art charging-scene"><img class="hero-car" src="https://images.unsplash.com/photo-1763542950623-725ca5be52ec?auto=format&fit=crop&w=1200&q=85" alt="White electric vehicle connected to a charging station"><div class="charging-status"><div class="charging-status-top"><span class="live-dot"></span><span>LIVE CHARGING</span><b class="charge-bolt">ϟ</b></div><strong>Powering up<span class="charge-dots">...</span></strong><div class="charge-track"><i></i></div><small>CONNECTED&nbsp; · &nbsp;READY FOR THE ROAD</small></div><div class="hero-image-caption"><span>THE ELECTRIC ERA</span><strong>Plug in. Power forward.</strong></div></div></section>
-<section class="garage" id="electric-garage"><div class="garage-heading"><div><p class="eyebrow">THE ELECTRIC GARAGE</p><h2>Meet the machines moving us forward.</h2></div><p>From futuristic pickups to sleek electric sedans, explore the EV world while you find your next charge.</p></div><div class="vehicle-grid" aria-label="Scrollable electric vehicle gallery">
-<article class="vehicle-card vehicle-feature"><img src="https://images.unsplash.com/photo-1722499205071-9516bc38b3b3?auto=format&fit=crop&w=1400&q=85" alt="Tesla Cybertruck in a showroom" loading="lazy"><div class="vehicle-copy"><span>01 / ELECTRIC PICKUP</span><h3>Cybertruck</h3><p>Angular design. All-electric attitude.</p></div></article>
-<article class="vehicle-card"><img src="https://images.unsplash.com/photo-1707758283052-f1e3a2d42333?auto=format&fit=crop&w=1000&q=85" alt="Electric sedan at night" loading="lazy"><div class="vehicle-copy"><span>02 / ELECTRIC SEDAN</span><h3>Electric, after dark.</h3><p>Quiet power meets city lights.</p></div></article>
-<article class="vehicle-card"><img src="https://images.unsplash.com/photo-1593941707882-a5bba14938c7?auto=format&fit=crop&w=1000&q=85" alt="Electric vehicle connected to a charging station" loading="lazy"><div class="vehicle-copy"><span>03 / CHARGING CULTURE</span><h3>Power up.</h3><p>Every great drive starts with a charge.</p></div></article>
-<article class="vehicle-card"><img src="https://images.unsplash.com/photo-1619767886558-efdc259cde1a?auto=format&fit=crop&w=1000&q=85" alt="Modern electric car on the road" loading="lazy"><div class="vehicle-copy"><span>04 / THE DAILY DRIVE</span><h3>Electric freedom.</h3><p>Designed for the everyday commute.</p></div></article>
-<article class="vehicle-card"><img src="images/hyundai-ev.jpg" alt="Green Hyundai electric SUV concept outside a modern building" loading="lazy"><div class="vehicle-copy"><span>05 / ELECTRIC SUV</span><h3>Electric, reimagined.</h3><p>Bold design for the next generation of driving.</p></div></article>
-<article class="vehicle-card"><img src="https://images.unsplash.com/photo-1606611013016-969c19ba27bb?auto=format&fit=crop&w=1000&q=85" alt="Electric vehicle charging outdoors" loading="lazy"><div class="vehicle-copy"><span>06 / CHARGING AHEAD</span><h3>Ready for the next trip.</h3><p>More range. More places to go.</p></div></article>
-</div><p class="image-credit">Photography: Unsplash contributors. <a href="https://unsplash.com/photos/a-silver-car-is-on-display-in-a-building-bUZhBshlf7g" target="_blank" rel="noreferrer">Cybertruck photo</a> · <a href="https://unsplash.com/photos/an-electric-car-plugged-in-to-a-charging-station-OWWnwU0cVnI" target="_blank" rel="noreferrer">Electric sedan photo</a> · <a href="https://unsplash.com/photos/electric-vehicle-charger-plugged-into-car-xfaYAsMV1p8" target="_blank" rel="noreferrer">Charging photo</a></p></section>
-<main id="explore"><div class="heading"><div><p class="eyebrow">STATION EXPLORER</p><h2>Charging near you</h2><p id="statusText">Search for an area or use your location to discover stations.</p></div><button id="locateButton" class="dark">⌖ Find stations near me</button></div>
-<div class="route-planner">
-  <div class="route-heading"><span class="route-icon">↗</span><div><strong>Plan a charging route</strong><small>Find EV chargers along your journey</small></div></div>
+</header>
+<main id="main">
+  <section class="hero shell" aria-labelledby="hero-title">
+    <div class="hero-content">
+      <p class="eyebrow"><span class="eyebrow-dot"></span> EV charging discovery</p>
+      <h1 id="hero-title">Go further.<br><em>Charge smarter.</em></h1>
+      <p class="intro">Find the right charging station, explore connectors and plan your next electric journey.</p>
+      <div class="search" role="search">
+        <span class="search-icon" aria-hidden="true"></span>
+        <input id="placeSearch" type="search" placeholder="Search a city or area" aria-label="Search for a city, neighbourhood or landmark">
+        <button id="searchButton" type="button">Search <span aria-hidden="true">→</span></button>
+      </div>
+      <div class="hero-links">
+        <a href="#plan">Plan a longer trip <span aria-hidden="true">↗</span></a>
+        <span>Powered by OpenStreetMap</span>
+      </div>
+    </div>
+    <div class="hero-art">
+      <img src="images/ev-charging.jpg" alt="White electric car plugged into a wall-mounted charger" fetchpriority="high">
+    </div>
+  </section>
+
+  <section id="explore" class="section shell" aria-labelledby="explore-title">
+    <div class="section-heading">
+      <div><h2 id="explore-title">Explore charging stations</h2><p id="statusText" role="status" aria-live="polite">Search for an area or use your location to discover stations.</p></div>
+      <button id="locateButton" class="secondary" type="button"><span aria-hidden="true">⌖</span> Find near me</button>
+    </div>
+    <div class="stats" aria-label="Station search summary">
+      <article><b aria-hidden="true">⌖</b><div><small>Stations found</small><strong id="stationCount">—</strong></div></article>
+      <article><b aria-hidden="true">ϟ</b><div><small>Fast charging tags</small><strong id="fastCount">—</strong></div></article>
+      <article><b aria-hidden="true">◎</b><div><small>Selected area or route</small><strong id="areaLabel">Bengaluru</strong></div></article>
+    </div>
+    <div class="explorer">
+      <aside aria-labelledby="stations-title">
+        <div class="panel-head">
+          <div><h3 id="stations-title">Charging stations</h3><small id="resultLabel" role="status">Waiting for location</small></div>
+          <button id="refreshButton" class="icon-button" type="button" aria-label="Refresh charging stations" title="Refresh charging stations">↻</button>
+        </div>
+        <div class="filters">
+          <label><span>Station or operator</span><input id="stationFilter" type="search" placeholder="Filter by name"></label>
+          <label><span>Connector</span><select id="connectorFilter"><option value="all">All connectors</option><option value="ccs">CCS</option><option value="type2">Type 2</option><option value="chademo">CHAdeMO</option><option value="type1">Type 1</option></select></label>
+        </div>
+        <div id="stationList" class="station-list" aria-label="Matching charging stations"><div class="empty"><b aria-hidden="true">⌖</b><strong>Ready when you are</strong><p>Search for a place or use your location to find charging stations.</p></div></div>
+        <p class="disclaimer">Station details are community-maintained. Confirm availability and compatibility with the operator before travelling.</p>
+      </aside>
+      <div class="map-wrap">
+        <div id="map" aria-label="Map of electric vehicle charging stations"></div>
+        <div class="map-hint" id="mapHint">Search an area or share your location to get started.</div>
+        <div class="map-legend"><span><i class="legend-dot"></i> Mapped charging stations</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="plan" class="section shell" aria-labelledby="plan-title">
+    <div class="section-heading"><div><h2 id="plan-title">Plan your electric journey</h2><p>Find chargers along the way and estimate your energy, charging time and cost.</p></div><a class="text-link" href="#explore">View map ↗</a></div>
+    <div class="route-planner">
+  <div class="route-heading"><div><h3>Journey details</h3><p>Choose a destination and tailor your charging estimate.</p></div></div>
   <div class="route-fields">
-    <label class="route-origin"><span>STARTING POINT</span><input id="routeOrigin" type="text" value="Bengaluru (default view)" aria-label="Starting point" readonly></label>
+    <label class="route-origin"><span>Starting point</span><input id="routeOrigin" type="text" value="Bengaluru (default view)" aria-label="Starting point" readonly></label>
     <span class="route-arrow">→</span>
-    <label class="route-destination"><span>DESTINATION</span><input id="routeDestination" type="text" placeholder="Where are you going?" aria-label="Destination"></label>
+    <label class="route-destination"><span>Destination</span><input id="routeDestination" type="text" placeholder="Where are you going?" aria-label="Destination"></label>
     <button id="routeButton" type="button">Find route <span>↗</span></button>
   </div>
   <div class="vehicle-trip-settings">
-    <label class="trip-control vehicle-choice"><span>YOUR VEHICLE</span>
+    <label class="trip-control vehicle-choice"><span>Vehicle</span>
       <select id="vehicleSelect" aria-label="Select your electric vehicle">
         <option value="nexon">Tata Nexon EV Long Range</option>
         <option value="tiago">Tata Tiago EV Long Range</option>
@@ -52,140 +97,44 @@
         <option value="custom">Custom vehicle…</option>
       </select>
     </label>
-    <label class="trip-control"><span>STARTING BATTERY</span><div class="trip-input-wrap"><input id="batteryLevel" type="number" min="1" max="100" value="80"><b>%</b></div></label>
-    <label class="trip-control"><span>MINIMUM ARRIVAL BATTERY</span><div class="trip-input-wrap"><input id="reserveLevel" type="number" min="0" max="50" value="15"><b>%</b></div></label>
-    <label class="trip-control"><span>CHARGING PRICE</span><div class="trip-input-wrap"><b>₹</b><input id="chargePrice" type="number" min="0" step="0.5" value="18"><small>/ kWh</small></div></label>
+    <label class="trip-control"><span>Starting battery</span><div class="trip-input-wrap"><input id="batteryLevel" type="number" min="1" max="100" value="80"><b>%</b></div></label>
+    <label class="trip-control"><span>Arrival reserve</span><div class="trip-input-wrap"><input id="reserveLevel" type="number" min="0" max="50" value="15"><b>%</b></div></label>
+    <label class="trip-control"><span>Charging price</span><div class="trip-input-wrap"><b>₹</b><input id="chargePrice" type="number" min="0" step="0.5" value="18"><small>/ kWh</small></div></label>
   </div>
   <div class="custom-vehicle-fields" id="customVehicleFields" hidden>
-    <label class="trip-control"><span>BATTERY CAPACITY (kWh)</span><input id="customBattery" type="number" min="5" max="250" step="0.1" value="40"></label>
-    <label class="trip-control"><span>ENERGY USE (kWh / 100 km)</span><input id="customEfficiency" type="number" min="5" max="50" step="0.1" value="16"></label>
-    <label class="trip-control"><span>DC CHARGING POWER (kW)</span><input id="customPower" type="number" min="3" max="500" step="1" value="50"></label>
+    <label class="trip-control"><span>Battery capacity (kWh)</span><input id="customBattery" type="number" min="5" max="250" step="0.1" value="40"></label>
+    <label class="trip-control"><span>Energy use (kWh / 100 km)</span><input id="customEfficiency" type="number" min="5" max="50" step="0.1" value="16"></label>
+    <label class="trip-control"><span>DC charging power (kW)</span><input id="customPower" type="number" min="3" max="500" step="1" value="50"></label>
   </div>
   <p class="vehicle-estimate-note" id="vehicleEstimateNote">Vehicle specifications are approximate planning values. Actual range and charging speed vary with conditions.</p>
   <div class="trip-results" id="tripResults" hidden aria-live="polite"></div>
-  <p class="route-note" id="routeNote">Your starting point is the location currently selected on the map. Use My location to start from where you are.</p>
+  <p class="route-note" id="routeNote" role="status">Your starting point is the location currently selected on the map. Use My location to start from where you are.</p>
 </div>
-<div class="stats"><article><b>⌖</b><div><strong id="stationCount">—</strong><small>Stations found</small></div></article><article><b>ϟ</b><div><strong id="fastCount">—</strong><small>Fast charging tags</small></div></article><article><b>◎</b><div><strong id="areaLabel">Not selected</strong><small>Search radius: 10 km</small></div></article></div>
-<div class="explorer"><aside><div class="panel-head"><div><h3>Nearby stations</h3><small id="resultLabel">Waiting for location</small></div><button id="refreshButton" aria-label="Refresh">↻</button></div><div class="filters"><input id="stationFilter" placeholder="Filter station names..."><select id="connectorFilter" aria-label="Connector filter"><option value="all">All connectors</option><option value="ccs">CCS</option><option value="type2">Type 2</option><option value="chademo">CHAdeMO</option><option value="type1">Type 1</option></select></div><div id="stationList" class="station-list"><div class="empty"><b>⌖</b><strong>Ready when you are</strong><p>Use your location or search for a place to load nearby charging stations.</p></div></div><p class="disclaimer">Data is community-maintained and may be incomplete or out of date. Confirm details with the operator before travelling.</p></aside><div class="map-wrap"><div id="map"></div><div class="map-legend">🟢 Charging station <span>© OpenStreetMap</span></div><div id="mapHint" class="map-hint">Search an area or share your location to get started.</div></div></div></main>
-<section id="how" class="how"><p class="eyebrow">MADE FOR THE ROAD</p><h2>From search to charge in three steps.</h2><div class="steps"><article><i>01</i><h3>Find your area</h3><p>Use your location or search for a destination to see nearby charging points.</p></article><article><i>02</i><h3>Compare stations</h3><p>Review station details, connector tags and capacity information when listed.</p></article><article><i>03</i><h3>Get directions</h3><p>Open a station in your preferred map service and plan your route.</p></article></div></section>
-<footer><a class="brand" href="#"><b>ϟ</b> volt<span>map</span></a><span>Built to make electric journeys easier.</span><span>Map data © OpenStreetMap contributors</span></footer>
-<script>
-document.body.classList.add("intro-active");
-const introCar = document.querySelector(".intro-ev");
-const soundToggle = document.getElementById("soundToggle");
-const enterButton = document.getElementById("enterSite");
-let soundEnabled = true;
-let audioContext = null;
-let soundPlayed = false;
 
-soundToggle.setAttribute("aria-pressed", "true");
-soundToggle.textContent = "◖)) Sound on";
-
-async function playEVWhoosh() {
-  if (!soundEnabled || soundPlayed) return;
-  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-  if (!AudioContextClass) return;
-  try {
-    if (!audioContext) audioContext = new AudioContextClass();
-    if (audioContext.state !== "running") await audioContext.resume();
-    const audio = audioContext;
-    const now = audio.currentTime;
-    const buffer = audio.createBuffer(1, Math.floor(audio.sampleRate * 1.05), audio.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length);
-    const noise = audio.createBufferSource();
-    noise.buffer = buffer;
-    const filter = audio.createBiquadFilter();
-    filter.type = "lowpass";
-    filter.frequency.setValueAtTime(1300, now);
-    filter.frequency.exponentialRampToValueAtTime(160, now + 0.9);
-    const gain = audio.createGain();
-    gain.gain.setValueAtTime(0.001, now);
-    gain.gain.linearRampToValueAtTime(0.13, now + 0.15);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 1);
-    noise.connect(filter).connect(gain).connect(audio.destination);
-    noise.start(now);
-    noise.stop(now + 1.02);
-    soundPlayed = true;
-  } catch (error) {
-    // Autoplay may be blocked; the next user gesture will retry.
-  }
-}
-
-// Attempt autoplay. If blocked, retry on the first interaction other than the sound toggle.
-playEVWhoosh();
-function retrySound(event) {
-  if (event && event.target === soundToggle) return;
-  if (soundEnabled && !soundPlayed) playEVWhoosh();
-}
-window.addEventListener("pointerdown", retrySound);
-window.addEventListener("keydown", retrySound);
-
-soundToggle.addEventListener("click", async () => {
-  soundEnabled = !soundEnabled;
-  soundToggle.setAttribute("aria-pressed", String(soundEnabled));
-  soundToggle.textContent = soundEnabled ? "◖)) Sound on" : "◖)) Sound off";
-  if (soundEnabled) {
-    soundPlayed = false;
-    await playEVWhoosh();
-  }
-});
-
-enterButton.addEventListener("click", () => {
-  document.body.classList.remove("intro-active");
-  document.body.classList.add("site-entered");
-  window.scrollTo({ top: 0, left: 0, behavior: "auto" });
-});
-
-
-// Continuously auto-scroll the Electric Garage gallery in a seamless loop.
-const garageRail = document.querySelector(".vehicle-grid");
-if (garageRail && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-  const originalCards = Array.from(garageRail.children);
-  originalCards.forEach(card => {
-    const clone = card.cloneNode(true);
-    clone.setAttribute("aria-hidden", "true");
-    clone.querySelectorAll("a, button, input, select, textarea").forEach(el => el.setAttribute("tabindex", "-1"));
-    garageRail.appendChild(clone);
-  });
-
-  // Use the first cloned card's actual position as the loop boundary.
-  garageRail.style.scrollSnapType = "none";
-  garageRail.style.scrollBehavior = "auto";
-  let loopPoint = 0;
-  const measureLoop = () => {
-    const firstClone = garageRail.children[originalCards.length];
-    if (firstClone) loopPoint = firstClone.offsetLeft - garageRail.offsetLeft;
-  };
-  measureLoop();
-  window.addEventListener("resize", measureLoop);
-
-  let pausedUntil = 0;
-  let lastFrame = 0;
-  const speed = 32; // pixels per second
-  const pauseBriefly = () => { pausedUntil = performance.now() + 1800; };
-  garageRail.addEventListener("pointerdown", pauseBriefly);
-  garageRail.addEventListener("touchstart", pauseBriefly, { passive: true });
-  garageRail.addEventListener("wheel", pauseBriefly, { passive: true });
-  garageRail.addEventListener("keydown", pauseBriefly);
-
-  const moveGarage = timestamp => {
-    if (!lastFrame) lastFrame = timestamp;
-    const elapsed = Math.min((timestamp - lastFrame) / 1000, 0.05);
-    lastFrame = timestamp;
-
-    if (loopPoint > 0 && timestamp > pausedUntil && !document.hidden) {
-      garageRail.scrollLeft += speed * elapsed;
-      if (garageRail.scrollLeft >= loopPoint) {
-        garageRail.scrollLeft -= loopPoint;
-      }
-    }
-    window.requestAnimationFrame(moveGarage);
-  };
-  window.requestAnimationFrame(moveGarage);
-  document.addEventListener("visibilitychange", () => { lastFrame = 0; });
-}
-
-;
-</script>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script src="app.js"></script></body></html>
+  </section>
+  <section class="section garage shell" id="electric-garage" aria-labelledby="garage-title">
+    <div class="section-heading garage-heading"><div><h2 id="garage-title">The electric garage</h2><p>Explore the vehicles and charging culture shaping the electric road.</p></div>
+      <div class="gallery-controls"><button class="icon-button" id="galleryPrev" type="button" aria-label="Previous vehicles">←</button><button class="icon-button" id="galleryNext" type="button" aria-label="Next vehicles">→</button></div>
+    </div><div class="vehicle-grid" id="garageRail" tabindex="0" aria-label="Electric vehicle gallery">
+<article class="vehicle-card vehicle-feature"><img src="https://images.unsplash.com/photo-1722499205071-9516bc38b3b3?auto=format&fit=crop&w=1400&q=85" alt="Tesla Cybertruck in a showroom" loading="lazy"><div class="vehicle-copy"><span>Electric Pickup</span><h3>Cybertruck</h3><p>Angular design. All-electric attitude.</p></div></article>
+<article class="vehicle-card"><img src="https://images.unsplash.com/photo-1707758283052-f1e3a2d42333?auto=format&fit=crop&w=1000&q=85" alt="Electric sedan at night" loading="lazy"><div class="vehicle-copy"><span>Electric Sedan</span><h3>Electric, after dark.</h3><p>Quiet power meets city lights.</p></div></article>
+<article class="vehicle-card"><img src="https://images.unsplash.com/photo-1593941707882-a5bba14938c7?auto=format&fit=crop&w=1000&q=85" alt="Electric vehicle connected to a charging station" loading="lazy"><div class="vehicle-copy"><span>Charging Culture</span><h3>Power up.</h3><p>Every great drive starts with a charge.</p></div></article>
+<article class="vehicle-card"><img src="https://images.unsplash.com/photo-1619767886558-efdc259cde1a?auto=format&fit=crop&w=1000&q=85" alt="Modern electric car on the road" loading="lazy"><div class="vehicle-copy"><span>The Daily Drive</span><h3>Electric freedom.</h3><p>Designed for the everyday commute.</p></div></article>
+<article class="vehicle-card"><img src="images/hyundai-ev.jpg" alt="Green Hyundai electric SUV concept outside a modern building" loading="lazy"><div class="vehicle-copy"><span>Electric Suv</span><h3>Electric, reimagined.</h3><p>Bold design for the next generation of driving.</p></div></article>
+<article class="vehicle-card"><img src="https://images.unsplash.com/photo-1606611013016-969c19ba27bb?auto=format&fit=crop&w=1000&q=85" alt="Electric vehicle charging outdoors" loading="lazy"><div class="vehicle-copy"><span>Charging Ahead</span><h3>Ready for the next trip.</h3><p>More range. More places to go.</p></div></article>
+</div><p class="image-credit">Photography: Unsplash contributors. <a href="https://unsplash.com/photos/a-silver-car-is-on-display-in-a-building-bUZhBshlf7g" target="_blank" rel="noreferrer">Cybertruck photo</a> · <a href="https://unsplash.com/photos/an-electric-car-plugged-in-to-a-charging-station-OWWnwU0cVnI" target="_blank" rel="noreferrer">Electric sedan photo</a> · <a href="https://unsplash.com/photos/electric-vehicle-charger-plugged-into-car-xfaYAsMV1p8" target="_blank" rel="noreferrer">Charging photo</a></p>
+  </section>
+  <section class="section how shell" id="how" aria-labelledby="how-title">
+    <div class="section-heading"><div><h2 id="how-title">From search to charge</h2></div></div>
+    <div class="steps">
+      <article><span aria-hidden="true">⌖</span><h3>Find your area</h3><p>Use your location or search for a destination to see nearby charging points.</p></article>
+      <article><span aria-hidden="true">ϟ</span><h3>Compare stations</h3><p>Review mapped connector, operator and capacity details when available.</p></article>
+      <article><span aria-hidden="true">↗</span><h3>Get directions</h3><p>Open a station in your map service and plan your route.</p></article>
+    </div>
+  </section>
+</main>
+<footer><div class="shell footer-inner"><a class="brand" href="#" aria-label="VoltMap home"><b aria-hidden="true">ϟ</b>volt<span>map</span></a><a href="#how">How it works</a><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">Map data © OpenStreetMap contributors</a></div></footer>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
