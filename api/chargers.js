@@ -1,0 +1,25 @@
+module.exports = async function handler(req, res) {
+  if (req.method !== "POST") return res.status(405).json({error:"POST required"});
+  if (!process.env.OCM_API_KEY) return res.status(503).json({error:"OCM_API_KEY is not configured"});
+  let body;
+  try { body = typeof req.body === "string" ? JSON.parse(req.body) : req.body; } catch { return res.status(400).json({error:"Invalid JSON"}); }
+  const {lat, lon, radius, bounds} = body || {};
+  const valid = (v, limit) => typeof v === "number" && Number.isFinite(v) && Math.abs(v) <= limit;
+  const params = new URLSearchParams({output:"json",compact:"true",verbose:"false",maxresults:"1000"});
+  if (Array.isArray(bounds) && bounds.length === 4 && valid(bounds[0],90) && valid(bounds[2],90) && valid(bounds[1],180) && valid(bounds[3],180) && bounds[0]<bounds[2] && bounds[1]<bounds[3] && bounds[2]-bounds[0]<=3 && bounds[3]-bounds[1]<=3) {
+    params.set("boundingbox", JSON.stringify([[bounds[0],bounds[1]],[bounds[2],bounds[3]]]));
+  } else if (valid(lat,90) && valid(lon,180) && typeof radius==="number" && radius>0 && radius<=100) {
+    params.set("latitude",String(lat)); params.set("longitude",String(lon));
+    params.set("distance",String(radius)); params.set("distanceunit","KM");
+  } else return res.status(400).json({error:"Invalid search area"});
+  const controller = new AbortController();
+  const timer = setTimeout(()=>controller.abort(),8000);
+  try {
+    const response = await fetch("https://api.openchargemap.io/v3/poi/?"+params, {headers:{"X-API-Key":process.env.OCM_API_KEY,"Accept":"application/json"},signal:controller.signal});
+    if (!response.ok) return res.status(502).json({error:"Charging provider HTTP "+response.status});
+    const data = await response.json();
+    if (!Array.isArray(data)) throw Error("Invalid provider response");
+    return res.status(200).json({stations:data,limited:data.length>=1000});
+  } catch { return res.status(502).json({error:"Charging provider unavailable"}); }
+  finally { clearTimeout(timer); }
+};
