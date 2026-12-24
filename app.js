@@ -362,9 +362,8 @@ function render() {
 
   const shown = stations
     .map(station => {
-      station.distance = routeMode
-        ? distanceToRouteKm(station.coords)
-        : distanceKm(center, station.coords);
+      station.distance = distanceKm(center, station.coords);
+      station.routeDistance = routeMode ? (station.routeDistance ?? distanceToRouteKm(station.coords)) : null;
       return station;
     })
     .filter(station =>
@@ -375,10 +374,23 @@ function render() {
     )
     .sort((a, b) => a.distance - b.distance);
 
+  const previousScroll = el.list.scrollTop;
   el.list.innerHTML = "";
+  const summary = document.createElement("div");
+  summary.className = "station-list-summary";
+  summary.textContent = "Showing " + shown.length + " of " + stations.length + " stations · Scroll for more";
+  if (query || connector !== "all") {
+    const reset = document.createElement("button");
+    reset.type = "button";
+    reset.className = "secondary";
+    reset.textContent = "Show all stations";
+    reset.onclick = () => { el.filter.value = ""; el.connector.value = "all"; render(); };
+    summary.appendChild(reset);
+  }
+  el.list.appendChild(summary);
 
   if (!shown.length) {
-    el.list.innerHTML = '<div class="empty"><b>⌕</b><strong>No matching stations</strong><p>Try another station name, area or connector filter.</p></div>';
+    el.list.insertAdjacentHTML("beforeend", '<div class="empty"><b>⌕</b><strong>No matching stations</strong><p>Try another station name, area or connector filter.</p></div>');
   }
 
   shown.forEach(station => {
@@ -398,6 +410,7 @@ function render() {
     const details = stationDetails(station.tags);
     const popupLines = [
       "<strong>" + safe(station.name) + "</strong>",
+      station.distance.toFixed(1) + " km from selected start (straight-line)" + (routeMode ? " · " + station.routeDistance.toFixed(1) + " km from route" : ""),
       details.length ? safe(details.join(" · ")) : "Details not listed in map data",
       '<a href="' + directionsUrl(station.coords) + '" target="_blank" rel="noopener noreferrer">Get directions ↗</a>'
     ];
@@ -424,6 +437,8 @@ function render() {
     item.innerHTML =
       '<div class="station-card-top"><h4><button type="button" class="station-name">' + safe(station.name) + '</button></h4><span class="station-distance">' +
       station.distance.toFixed(1) + ' km</span></div>' +
+      '<div class="station-distance-details"><span>From selected start: <strong>' + station.distance.toFixed(1) + ' km</strong> (straight-line)</span>' +
+      (routeMode ? '<span>From route: <strong>' + station.routeDistance.toFixed(1) + ' km</strong></span>' : '') + '</div>' +
       addressBlock +
       '<div class="station-facts">' + operator + capacity + output + "</div>" +
       '<div class="tag-row">' + badges +
@@ -438,9 +453,10 @@ function render() {
     el.list.appendChild(item);
   });
 
+  el.list.scrollTop = previousScroll;
   el.count.textContent = shown.length;
   el.fast.textContent = shown.filter(station => isFast(station.tags)).length;
-  el.result.textContent = shown.length + (routeMode ? " charger(s) along route · nearest first" : " station(s) · nearest first");
+  el.result.textContent = "Showing " + shown.length + " of " + stations.length + (routeMode ? " route chargers · nearest to start first" : " stations · nearest first");
   el.hint.textContent = shown.length
     ? (routeMode ? "Chargers within approximately 10 km of the route. Select one to inspect it." : "Select a station card or marker to inspect it.")
     : "Try another area or adjust your filters.";
@@ -808,6 +824,8 @@ async function planRoute() {
     routePoints = coordinates;
     routeDestinationName = destinationLabel;
     routeMode = true;
+    el.filter.value = "";
+    el.connector.value = "all";
 
     if (routeLine) map.removeLayer(routeLine);
     routeLine = L.polyline(coordinates, {
@@ -839,7 +857,7 @@ async function planRoute() {
       render();
       startMarker.addTo(markers);
       endMarker.addTo(markers);
-      el.result.textContent = stations.length + " chargers · " + completedSections + "/" + sections.length + " sections loaded";
+      el.result.textContent += " · " + completedSections + "/" + sections.length + " sections loaded";
       status("Found " + stations.length + " mapped chargers. Scanning route: " + completedSections + "/" + sections.length + " sections loaded.");
     }
     async function scanSection(section) {
@@ -849,10 +867,12 @@ async function planRoute() {
         for (const element of data.elements) {
           const coords = element.type === "node" ? [element.lat, element.lon] :
             element.center ? [element.center.lat, element.center.lon] : null;
-          if (!coords || !coords.every(Number.isFinite) || distanceToRouteKm(coords) > ROUTE_RADIUS / 1000) continue;
+          if (!coords || !coords.every(Number.isFinite)) continue;
+          const routeDistance = distanceToRouteKm(coords);
+          if (routeDistance > ROUTE_RADIUS / 1000) continue;
           const tags = element.tags || {};
           const id = element.type + "-" + element.id;
-          unique.set(id, {id, name:stationName(tags), operator:tags.operator || "", tags, coords});
+          unique.set(id, {id, name:stationName(tags), operator:tags.operator || "", tags, coords, routeDistance});
         }
         completedSections++;
       } catch (error) {
