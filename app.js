@@ -1,16 +1,144 @@
-// Keep the gallery usable without map services, and respect reduced-motion settings.
+// Loop the garage at a steady pace while it is visible; manual navigation
+// and the pause control remain available without the map library.
 const galleryRail = document.getElementById("garageRail");
+const galleryPlayback = document.getElementById("galleryPlayback");
+const galleryMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+const galleryCards = Array.from(galleryRail.querySelectorAll(".vehicle-card"));
+let galleryPlaying = !galleryMotion.matches;
+let galleryVisible = !("IntersectionObserver" in window);
+let galleryHovered = false;
+let galleryDragging = false;
+let galleryResumeAt = 0;
+let galleryLastFrame = 0;
+let galleryPosition = 0;
+let galleryFrame = 0;
+
+if (galleryCards.length > 1) {
+  const duplicates = document.createDocumentFragment();
+  galleryCards.forEach(card => {
+    const clone = card.cloneNode(true);
+    clone.setAttribute("aria-hidden", "true");
+    clone.inert = true;
+    duplicates.appendChild(clone);
+  });
+  galleryRail.appendChild(duplicates);
+  galleryRail.classList.add("is-looping");
+}
+
+function galleryLoopWidth() {
+  const firstDuplicate = galleryRail.children[galleryCards.length];
+  return firstDuplicate ? firstDuplicate.offsetLeft - galleryCards[0].offsetLeft : 0;
+}
+
+function pauseGalleryBriefly() {
+  galleryResumeAt = performance.now() + 5000;
+  galleryLastFrame = 0;
+}
+
+function galleryShouldMove() {
+  return galleryPlaying && galleryVisible && !document.hidden;
+}
+
 function moveGallery(direction) {
-  const card = galleryRail.querySelector(".vehicle-card");
+  const card = galleryCards[0];
   if (!card) return;
+  pauseGalleryBriefly();
+  const loopWidth = galleryLoopWidth();
+  if (loopWidth > 0) {
+    if (galleryRail.scrollLeft >= loopWidth - 1) {
+      galleryRail.scrollLeft = Math.max(0, galleryRail.scrollLeft - loopWidth);
+    }
+    if (direction < 0 && galleryRail.scrollLeft < 1) galleryRail.scrollLeft = loopWidth;
+  }
   const gap = parseFloat(getComputedStyle(galleryRail).columnGap) || 0;
   galleryRail.scrollBy({
     left: direction * (card.getBoundingClientRect().width + gap),
-    behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"
+    behavior: galleryMotion.matches ? "auto" : "smooth"
   });
 }
+
+function animateGallery(timestamp) {
+  galleryFrame = 0;
+  if (!galleryShouldMove()) {
+    galleryLastFrame = 0;
+    return;
+  }
+
+  const loopWidth = galleryLoopWidth();
+  if (loopWidth > 0 && !galleryHovered && !galleryDragging &&
+      !galleryRail.matches(":focus-visible") && timestamp >= galleryResumeAt) {
+    if (!galleryLastFrame) galleryPosition = galleryRail.scrollLeft;
+    const elapsed = galleryLastFrame ? Math.min(timestamp - galleryLastFrame, 50) : 0;
+    galleryPosition = (galleryPosition + elapsed * 0.035) % loopWidth;
+    galleryRail.scrollLeft = galleryPosition;
+    galleryLastFrame = timestamp;
+  } else {
+    galleryLastFrame = 0;
+  }
+  galleryFrame = requestAnimationFrame(animateGallery);
+}
+
+function refreshGalleryAnimation() {
+  galleryLastFrame = 0;
+  if (galleryShouldMove()) {
+    if (!galleryFrame) galleryFrame = requestAnimationFrame(animateGallery);
+  } else if (galleryFrame) {
+    cancelAnimationFrame(galleryFrame);
+    galleryFrame = 0;
+  }
+}
+
+function syncGalleryPlayback() {
+  const label = galleryPlaying ? "Pause automatic scrolling" : "Play automatic scrolling";
+  galleryPlayback.setAttribute("aria-label", label);
+  galleryPlayback.title = label;
+  galleryPlayback.querySelector("span").textContent = galleryPlaying ? "❚❚" : "▶";
+  refreshGalleryAnimation();
+}
+
+galleryPlayback.addEventListener("click", () => {
+  galleryPlaying = !galleryPlaying;
+  if (galleryPlaying) galleryResumeAt = 0;
+  syncGalleryPlayback();
+});
 document.getElementById("galleryPrev").addEventListener("click", () => moveGallery(-1));
 document.getElementById("galleryNext").addEventListener("click", () => moveGallery(1));
+
+galleryRail.addEventListener("pointerenter", event => {
+  if (event.pointerType !== "touch") galleryHovered = true;
+});
+galleryRail.addEventListener("pointerleave", () => {
+  galleryHovered = false;
+  galleryLastFrame = 0;
+});
+galleryRail.addEventListener("pointerdown", () => {
+  galleryDragging = true;
+  pauseGalleryBriefly();
+});
+function stopGalleryDrag() {
+  if (galleryDragging) {
+    galleryDragging = false;
+    pauseGalleryBriefly();
+  }
+}
+window.addEventListener("pointerup", stopGalleryDrag);
+window.addEventListener("pointercancel", stopGalleryDrag);
+galleryRail.addEventListener("wheel", pauseGalleryBriefly, { passive: true });
+galleryRail.addEventListener("keydown", pauseGalleryBriefly);
+window.addEventListener("resize", () => { galleryLastFrame = 0; });
+document.addEventListener("visibilitychange", refreshGalleryAnimation);
+galleryMotion.addEventListener("change", event => {
+  if (event.matches) galleryPlaying = false;
+  syncGalleryPlayback();
+});
+if ("IntersectionObserver" in window) {
+  const galleryObserver = new IntersectionObserver(entries => {
+    galleryVisible = entries.some(entry => entry.isIntersecting);
+    refreshGalleryAnimation();
+  }, { threshold: 0.1 });
+  galleryObserver.observe(galleryRail);
+}
+syncGalleryPlayback();
 
 function revealExplorer() {
   document.getElementById("explore").scrollIntoView({ block: "start" });
