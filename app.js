@@ -419,7 +419,7 @@ function render() {
       : "";
     const addressBlock = address
       ? '<p class="station-address">' + safe(address) + "</p>"
-      : '<p class="station-address muted">Address not listed in OpenStreetMap</p>';
+      : '<p class="station-address muted">Address not listed by data provider</p>';
 
     item.innerHTML =
       '<div class="station-card-top"><h4><button type="button" class="station-name">' + safe(station.name) + '</button></h4><span class="station-distance">' +
@@ -494,7 +494,7 @@ async function load(lat, lon, label) {
   el.result.textContent = "Loading…";
   el.count.textContent = "—";
   el.fast.textContent = "—";
-  el.list.innerHTML = '<div class="empty loading-state"><b>↻</b><strong>Finding nearby stations</strong><p>Retrieving community-mapped charging points.</p></div>';
+  el.list.innerHTML = '<div class="empty loading-state"><b>↻</b><strong>Finding nearby stations</strong><p>Retrieving charging points from available data providers.</p></div>';
   status("Searching nearby charging stations…");
   const cached = readStationCache(lat, lon);
   let nearby = null;
@@ -506,14 +506,14 @@ async function load(lat, lon, label) {
     // A warm cache already covers the full radius; skip the preliminary query.
     if (!cached) {
       try {
-        nearby = await fetchOverpass(areaQuery(lat, lon, 10000, 12), { retry: false });
+        nearby = await fetchChargers(areaQuery(lat, lon, 10000, 12), { retry: false });
         displayAreaElements(nearby.elements);
         status(stations.length + " nearby stations found. Expanding search to 25 km…");
       } catch (error) {
         status("Nearby service is slow. Automatically trying the wider search…");
       }
     }
-    const data = await fetchOverpass(areaQuery(lat, lon, RADIUS, 25), {
+    const data = await fetchChargers(areaQuery(lat, lon, RADIUS, 25), {
       onRetry: () => status("Charging service is busy. Automatically retrying…")
     });
     loadingStations = false;
@@ -628,6 +628,32 @@ const OVERPASS_ENDPOINTS = [
   "https://overpass.private.coffee/api/interpreter"
 ];
 let preferredEndpoint = OVERPASS_ENDPOINTS[0];
+async function fetchChargers(query, options) {
+  try {
+    const around = query.match(/around:(\d+),(-?[\d.]+),(-?[\d.]+)\)/);
+    const box = query.match(/charging_station"\]\((-?[\d.]+),(-?[\d.]+),(-?[\d.]+),(-?[\d.]+)\)/);
+    const body = around ? {radius:Number(around[1])/1000,lat:Number(around[2]),lon:Number(around[3])} : box ? {bounds:box.slice(1).map(Number)} : null;
+    if (!body) throw Error("Unsupported search");
+    const result = await timedFetch("/api/chargers", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)},12000);
+    if (!Array.isArray(result.stations) || result.limited) throw Error("Incomplete provider response");
+    const elements = result.stations.filter(p => p.AddressInfo && Number.isFinite(p.AddressInfo.Latitude) && Number.isFinite(p.AddressInfo.Longitude)).map(p => {
+      const a = p.AddressInfo, tags = {name:a.Title || "EV charging station",operator:p.OperatorInfo?.Title || "", "addr:street":a.AddressLine1 || "", "addr:city":a.Town || "", "addr:state":a.StateOrProvince || "", capacity:p.NumberOfPoints || ""};
+      const types = {1:"type1",2:"chademo",25:"type2",32:"ccs",33:"ccs"};
+      for (const c of p.Connections || []) {
+        if (types[c.ConnectionTypeID]) tags.socket = ((tags.socket || "") + " " + types[c.ConnectionTypeID]).trim();
+      }
+      const power = Math.max(0,...(p.Connections || []).map(c=>Number(c.PowerKW)||0));
+      if (power) tags.output = power + " kW";
+      return {type:"node",id:"ocm-"+p.ID,lat:a.Latitude,lon:a.Longitude,tags};
+    });
+    if (!elements.length) throw Error("No Open Charge Map results");
+    return {elements};
+  } catch (error) {
+    console.warn("Open Charge Map unavailable or empty; trying OpenStreetMap",error);
+    return fetchOverpass(query,options);
+  }
+}
+
 async function fetchOverpass(query, { retry = true, onRetry = () => {} } = {}) {
   const serverTimeout = Number(query.match(/\[timeout:(\d+)\]/)?.[1]) || 25;
   let lastError;
@@ -813,7 +839,7 @@ async function planRoute() {
     // Sequential requests limit load on shared public services.
     async function scanSection(section) {
       try {
-        const data = await fetchOverpass(routeSectionQuery(section), { retry: false });
+        const data = await fetchChargers(routeSectionQuery(section), { retry: false });
         routeElements.push(...data.elements);
         completedSections++;
       } catch (error) {
