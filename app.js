@@ -216,6 +216,22 @@ async function timedFetch(url, options = {}, timeout = 18000) {
 
 // Approximate planning profiles. Users can override these with Custom vehicle.
 const VEHICLE_PROFILES = {
+  punch: {"battery":35,"efficiency":15,"power":50,"note":"Approximate variant specifications and planning consumption; verify against your vehicle."},
+  curvv: {"battery":55,"efficiency":17,"power":70,"note":"Approximate variant specifications and planning consumption; verify against your vehicle."},
+  tigor: {"battery":26,"efficiency":14,"power":25,"note":"Approximate variant specifications and planning consumption; verify against your vehicle."},
+  windsor: {"battery":38,"efficiency":16,"power":45,"note":"Approximate variant specifications and planning consumption; verify against your vehicle."},
+  be6: {"battery":79,"efficiency":18,"power":175,"note":"Approximate variant specifications and planning consumption; verify against your vehicle."},
+  xev9e: {"battery":79,"efficiency":20,"power":175,"note":"Approximate variant specifications and planning consumption; verify against your vehicle."},
+  creta: {"battery":51.4,"efficiency":16,"power":50,"note":"Approximate variant specifications and planning consumption; verify against your vehicle."},
+  ioniq5: {"battery":72.6,"efficiency":18,"power":175,"note":"Approximate variant specifications and planning consumption; verify against your vehicle."},
+  seal: {"battery":82.5,"efficiency":17,"power":150,"note":"Approximate variant specifications and planning consumption; verify against your vehicle."},
+  e6: {"battery":71.7,"efficiency":19,"power":60,"note":"Approximate variant specifications and planning consumption; verify against your vehicle."},
+  ev6: {"battery":77.4,"efficiency":19,"power":175,"note":"Approximate variant specifications and planning consumption; verify against your vehicle."},
+  model3: {"battery":75,"efficiency":15,"power":250,"note":"Approximate variant specifications and planning consumption; verify against your vehicle."},
+  modely: {"battery":75,"efficiency":18,"power":250,"note":"Approximate variant specifications and planning consumption; verify against your vehicle."},
+  ix1: {"battery":64.7,"efficiency":19,"power":130,"note":"Approximate variant specifications and planning consumption; verify against your vehicle."},
+  eqs: {"battery":107.8,"efficiency":21,"power":200,"note":"Approximate variant specifications and planning consumption; verify against your vehicle."},
+  ex30: {"battery":69,"efficiency":17,"power":153,"note":"Approximate variant specifications and planning consumption; verify against your vehicle."},
   nexon: { battery: 40.5, efficiency: 16, power: 50, note: "Approx. 40.5 kWh usable-pack reference · 16 kWh/100 km planning consumption." },
   tiago: { battery: 24, efficiency: 14, power: 50, note: "Approx. 24 kWh pack reference · 14 kWh/100 km planning consumption." },
   zs: { battery: 50.3, efficiency: 18, power: 50, note: "Approx. 50.3 kWh pack reference · 18 kWh/100 km planning consumption." },
@@ -773,7 +789,42 @@ function updateTripEstimate(distance) {
     '<p class="trip-disclaimer">Estimates use your entered ₹/kWh rate and vehicle assumptions. Actual consumption, charging speed, prices, fees and detours vary. Stops are energy estimates, not verified reachable charging locations; charging above 80% may take substantially longer. VoltMap does not receive live charger pricing or availability.</p>';
 }
 
+const VEHICLE_PHOTO_TITLES = {"nexon":"Tata Nexon EV","tiago":"Tata Tiago EV","zs":"MG ZS EV","xuv400":"Mahindra XUV400","kona":"Hyundai Kona Electric","atto3":"BYD Atto 3","comet":"MG Comet EV","punch":"Tata Punch EV","curvv":"Tata Curvv EV","tigor":"Tata Tigor EV","windsor":"MG Windsor EV","be6":"Mahindra BE 6","xev9e":"Mahindra XEV 9e","creta":"Hyundai Creta Electric","ioniq5":"Hyundai Ioniq 5","seal":"BYD Seal","e6":"BYD e6","ev6":"Kia EV6","model3":"Tesla Model 3","modely":"Tesla Model Y","ix1":"BMW iX1","eqs":"Mercedes-Benz EQS","ex30":"Volvo EX30"};
+let previewVersion = 0;
+async function updateVehiclePreview() {
+  const select = document.getElementById("vehicleSelect");
+  const img = document.getElementById("selectedVehiclePhoto");
+  const credit = document.getElementById("selectedVehicleCredit");
+  const placeholder = document.getElementById("selectedVehiclePlaceholder");
+  const version = ++previewVersion;
+  const id = select.value;
+  const specs = selectedVehicleSpecs();
+  document.getElementById("selectedVehicleName").textContent = select.selectedOptions[0].textContent;
+  document.getElementById("selectedVehicleSpecs").textContent = specs.battery + " kWh battery · " + specs.efficiency + " kWh/100 km · " + specs.power + " kW charging (approx.)";
+  img.hidden = true; img.removeAttribute("src"); credit.hidden = true;
+  placeholder.hidden = false;
+  placeholder.textContent = id === "custom" ? "Custom vehicle — no model photo" : "Loading vehicle photo…";
+  if (id === "custom") return;
+  if (id === "ioniq5") {
+    img.src = "images/ioniq5-suv.jpg"; img.alt = "Hyundai Ioniq 5"; img.hidden = false; placeholder.hidden = true; return;
+  }
+  try {
+    const title = VEHICLE_PHOTO_TITLES[id];
+    const url = "https://en.wikipedia.org/w/api.php?" + new URLSearchParams({action:"query",format:"json",origin:"*",redirects:"1",prop:"pageimages",piprop:"thumbnail|name",pithumbsize:"800",titles:title});
+    const data = await timedFetch(url, {}, 6500);
+    if (version !== previewVersion) return;
+    const page = Object.values(data.query?.pages || {})[0];
+    if (!page?.thumbnail?.source || !page.pageimage) throw Error("No model image");
+    img.onload = () => { if (version === previewVersion) {img.hidden = false; placeholder.hidden = true; credit.hidden = false;} };
+    img.onerror = () => { if (version === previewVersion) {img.hidden = true; placeholder.hidden = false; placeholder.textContent = "Model photo unavailable";} };
+    img.alt = title + " (representative model photo)";
+    credit.href = "https://en.wikipedia.org/wiki/File:" + encodeURIComponent(page.pageimage.replace(/ /g,"_"));
+    credit.textContent = "Photo source / licence";
+    img.src = page.thumbnail.source;
+  } catch { if (version === previewVersion) placeholder.textContent = "Model photo unavailable"; }
+}
 function syncVehicleControls() {
+  updateVehiclePreview();
   const custom = document.getElementById("vehicleSelect").value === "custom";
   document.getElementById("customVehicleFields").hidden = !custom;
   if (currentRouteDistanceKm !== null) updateTripEstimate(currentRouteDistanceKm);
