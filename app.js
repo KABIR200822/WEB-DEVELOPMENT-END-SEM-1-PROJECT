@@ -187,14 +187,22 @@ const RADIUS = 25000;
 const ROUTE_RADIUS = 5000;
 let loadingStations = false;
 let retryAction = null;
+let retryButton = null;
+function clearRetry() {
+  retryAction = null;
+  retryButton?.remove();
+  retryButton = null;
+}
 function showRetry(action) {
+  clearRetry();
   retryAction = action;
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'secondary';
   button.textContent = '↻ Retry';
   button.onclick = () => { button.disabled = true; action(); };
-  el.list.querySelector('.empty')?.appendChild(button);
+  retryButton = button;
+  el.status.insertAdjacentElement('afterend', button);
 }
 async function timedFetch(url, options = {}, timeout = 18000) {
   const controller = new AbortController();
@@ -345,7 +353,7 @@ function focusStation(station) {
 }
 
 function render() {
-  if (loadingStations || retryAction) return;
+  if (loadingStations && !stations.length) return;
   markers.clearLayers();
   selectedMarker = null;
 
@@ -438,70 +446,101 @@ function render() {
     : "Try another area or adjust your filters.";
 }
 
+// Cache only the most recent area, never claim cached results are live.
+const CACHE_KEY = "voltmap-stations-v2";
+const CACHE_MAX_AGE = 24 * 60 * 60 * 1000;
+function readStationCache(lat, lon) {
+  try {
+    const cached = JSON.parse(localStorage.getItem(CACHE_KEY));
+    if (cached && cached.lat === lat && cached.lon === lon &&
+        Date.now() - cached.savedAt < CACHE_MAX_AGE &&
+        Array.isArray(cached.elements)) return cached;
+  } catch (error) { /* Storage may be unavailable. */ }
+  return null;
+}
+function saveStationCache(lat, lon, elements) {
+  try {
+    localStorage.setItem(CACHE_KEY, JSON.stringify({lat, lon, elements, savedAt: Date.now()}));
+  } catch (error) { /* Search works without storage. */ }
+}
+function areaQuery(lat, lon, radius, timeout) {
+  return '[out:json][timeout:' + timeout + '];nwr["amenity"="charging_station"](around:' +
+    radius + ',' + lat + ',' + lon + ');out center tags;';
+}
+function displayAreaElements(elements) {
+  stations = elements.map(element => {
+    const coords = element.type === "node" ? [element.lat, element.lon] :
+      element.center ? [element.center.lat, element.center.lon] : null;
+    if (!coords || !coords.every(Number.isFinite)) return null;
+    const tags = element.tags || {};
+    return { id: element.type + "-" + element.id, name: stationName(tags),
+      operator: tags.operator || "", tags, coords };
+  }).filter(Boolean);
+  render();
+}
+
 async function load(lat, lon, label) {
-  if (loadingStations || document.getElementById('routeButton').disabled) return;
+  if (loadingStations || document.getElementById("routeButton").disabled) return;
   loadingStations = true;
-  retryAction = null;
+  clearRetry();
   markers.clearLayers();
+  stations = [];
   center = [lat, lon];
   area = label || "Selected area";
-  const routeOrigin = document.getElementById("routeOrigin");
-  if (routeOrigin) routeOrigin.value = area;
+  document.getElementById("routeOrigin").value = area;
   el.area.textContent = area;
   clearRoute();
   map.setView(center, 11, { animate: !galleryMotion.matches });
-  status("Searching OpenStreetMap near " + area + "…", "Loading nearby charging stations…");
   el.result.textContent = "Loading…";
   el.count.textContent = "—";
   el.fast.textContent = "—";
   el.list.innerHTML = '<div class="empty loading-state"><b>↻</b><strong>Finding nearby stations</strong><p>Retrieving community-mapped charging points.</p></div>';
-
-  const query = '[out:json][timeout:25];(node["amenity"="charging_station"](around:' +
-    RADIUS + "," + lat + "," + lon + ');way["amenity"="charging_station"](around:' +
-    RADIUS + "," + lat + "," + lon + ');relation["amenity"="charging_station"](around:' +
-    RADIUS + "," + lat + "," + lon + '););out center tags;';
-
-  let data;
-  try {
-    data = await fetchOverpass(query);
-  } catch (error) {
-    console.error(error);
-    loadingStations = false;
-    stations = [];
-    render();
-    el.list.innerHTML = '<div class="empty"><b>!</b><strong>Unable to fetch charging stations</strong><p>The data service is temporarily unavailable. Kindly retry.</p></div>';
-    status("Could not reach the charging-station data services.");
-    showRetry(() => load(lat, lon, label));
-    return;
+  status("Searching nearby charging stations…");
+  const cached = readStationCache(lat, lon);
+  let nearby = null;
+  if (cached) {
+    displayAreaElements(cached.elements);
+    status("Showing saved results while refreshing the 25 km area…");
   }
-  loadingStations = false;
-
-  routeMode = false;
-  stations = (data.elements || []).map(element => {
-    const coords = element.type === "node"
-      ? [element.lat, element.lon]
-      : element.center ? [element.center.lat, element.center.lon] : null;
-    if (!coords) return null;
-    const tags = element.tags || {};
-    return {
-      id: element.type + "-" + element.id,
-      name: stationName(tags),
-      operator: tags.operator || "",
-      tags,
-      coords
-    };
-  }).filter(Boolean);
-
-  render();
-  if (!stations.length) showRetry(() => load(lat, lon, label));
-  status(
-    stations.length
-      ? stations.length + " charging station(s) found within approximately 25 km. Results are sorted by distance."
-      : "No stations are mapped within approximately 25 km of this area. Try another location.",
-    "Select a station card or map marker to inspect details."
-  );
+  try {
+    // A warm cache already covers the full radius; skip the preliminary query.
+    if (!cached) {
+      try {
+        nearby = await fetchOverpass(areaQuery(lat, lon, 10000, 12), { retry: false });
+        displayAreaElements(nearby.elements);
+        status(stations.length + " nearby stations found. Expanding search to 25 km…");
+      } catch (error) {
+        status("Nearby service is slow. Automatically trying the wider search…");
+      }
+    }
+    const data = await fetchOverpass(areaQuery(lat, lon, RADIUS, 25), {
+      onRetry: () => status("Charging service is busy. Automatically retrying…")
+    });
+    loadingStations = false;
+    displayAreaElements(data.elements);
+    saveStationCache(lat, lon, data.elements);
+    status(stations.length
+      ? stations.length + " mapped charging station(s) within approximately 25 km. Results sorted by distance."
+      : "No charging stations are mapped within approximately 25 km. Try another location.");
+    if (!stations.length) showRetry(() => load(lat, lon, label));
+  } catch (error) {
+    console.warn("Area refresh failed:", error);
+    loadingStations = false;
+    if (cached || nearby) {
+      displayAreaElements(cached ? cached.elements : nearby.elements);
+      status(cached ? "Showing saved results. Live refresh failed; kindly retry."
+        : "Showing results within 10 km. The wider search failed; kindly retry.");
+    } else {
+      stations = [];
+      render();
+      el.list.innerHTML = '<div class="empty"><b>!</b><strong>Unable to fetch charging stations</strong><p>The data service is temporarily unavailable. Kindly retry.</p></div>';
+      status("Could not reach the charging-station data services.");
+    }
+    showRetry(() => load(lat, lon, label));
+  } finally {
+    loadingStations = false;
+  }
 }
-
 
 function clearRoute() {
   currentRouteDistanceKm = null;
@@ -576,25 +615,35 @@ function distanceToRouteKm(point) {
   return Math.sqrt(nearestSquared);
 }
 
-async function fetchOverpass(query) {
-  const endpoints = [
-    "https://overpass-api.de/api/interpreter",
-    "https://overpass.kumi.systems/api/interpreter",
-    "https://overpass.private.coffee/api/interpreter"
-  ];
+// Prefer the last successful independent public endpoint for this session.
+const OVERPASS_ENDPOINTS = [
+  "https://overpass-api.de/api/interpreter",
+  "https://overpass.private.coffee/api/interpreter"
+];
+let preferredEndpoint = OVERPASS_ENDPOINTS[0];
+async function fetchOverpass(query, { retry = true, onRetry = () => {} } = {}) {
+  const serverTimeout = Number(query.match(/\[timeout:(\d+)\]/)?.[1]) || 25;
   let lastError;
-  for (const endpoint of endpoints) {
-    try {
-      const data = await timedFetch(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
-        body: "data=" + encodeURIComponent(query)
-      }, 20000);
-      if (!Array.isArray(data.elements) || data.remark) throw Error(data.remark || "Invalid station response");
-      return data;
-    } catch (error) {
-      lastError = error;
-      console.warn("Overpass endpoint failed:", endpoint, error);
+  for (let round = 0; round < (retry ? 2 : 1); round++) {
+    const endpoints = [preferredEndpoint, ...OVERPASS_ENDPOINTS.filter(url => url !== preferredEndpoint)];
+    for (const endpoint of endpoints) {
+      try {
+        const data = await timedFetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
+          body: "data=" + encodeURIComponent(query)
+        }, (serverTimeout + 5) * 1000);
+        if (!Array.isArray(data.elements) || data.remark) throw Error(data.remark || "Invalid station response");
+        preferredEndpoint = endpoint;
+        return data;
+      } catch (error) {
+        lastError = error;
+        console.warn("Overpass endpoint failed:", endpoint, error);
+      }
+    }
+    if (retry && round === 0) {
+      onRetry();
+      await new Promise(resolve => setTimeout(resolve, 2500));
     }
   }
   throw lastError || Error("Charging data servers unavailable");
@@ -686,7 +735,7 @@ function syncVehicleControls() {
 
 async function planRoute() {
   if (loadingStations || document.getElementById('routeButton').disabled) return;
-  retryAction = null;
+  clearRetry();
   const destinationInput = document.getElementById("routeDestination");
   const destinationQuery = destinationInput.value.trim();
   if (!destinationQuery) {
@@ -760,7 +809,7 @@ async function planRoute() {
     // rejects or times out on it, retry with smaller route-corridor segments.
     let routeElements = [];
     try {
-      const stationData = await fetchOverpass(query);
+      const stationData = await fetchOverpass(query, { retry: false });
       routeElements = stationData.elements || [];
     } catch (primaryError) {
       console.warn("Full route charger query failed; retrying in smaller segments.", primaryError);
@@ -776,7 +825,7 @@ async function planRoute() {
           'relation["amenity"="charging_station"](around:' + ROUTE_RADIUS + ',' + segmentCoordinates + ');' +
           ');out center tags;';
         try {
-          const result = await fetchOverpass(segmentQuery);
+          const result = await fetchOverpass(segmentQuery, { retry: false });
           return result.elements || [];
         } catch (segmentError) {
           console.warn("A route segment charger query failed.", segmentError);
