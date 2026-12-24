@@ -563,7 +563,7 @@ function clearRoute() {
 
 // Partition the full driving geometry into bounded overlapping sections.
 // Keep every vertex; do not replace winding highways with long straight chords.
-function routeSections(points, maxKm = 100, maxVertices = 450) {
+function routeSections(points, maxKm = 80, maxVertices = 100000) {
   const sections = [];
   let section = [points[0]], km = 0;
   for (let i = 1; i < points.length; i++) {
@@ -584,7 +584,7 @@ function routeSectionQuery(section) {
   const latitudes = section.map(p => p[0]);
   const longitudes = section.map(p => p[1]);
   const latPad = ROUTE_RADIUS / 1000 / 110;
-  const maxLat = Math.max(...latitudes.map(Math.abs)) + latPad;
+  const maxLat = latitudes.reduce((max, v) => Math.max(max, Math.abs(v)), 0) + latPad;
   const lonPad = latPad / Math.max(0.01, Math.cos(maxLat * Math.PI / 180));
   const bounds = [Math.max(-90, Math.min(...latitudes) - latPad),
     Math.max(-180, Math.min(...longitudes) - lonPad),
@@ -646,10 +646,11 @@ async function fetchChargers(query, options) {
       if (power) tags.output = power + " kW";
       return {type:"node",id:"ocm-"+p.ID,lat:a.Latitude,lon:a.Longitude,tags};
     });
-    if (!elements.length) throw Error("No Open Charge Map results");
+    if (!elements.length && !options?.acceptEmpty) throw Error("No Open Charge Map results");
     return {elements};
   } catch (error) {
     console.warn("Open Charge Map unavailable or empty; trying OpenStreetMap",error);
+    if (options?.primaryOnly) throw error;
     return fetchOverpass(query,options);
   }
 }
@@ -833,63 +834,61 @@ async function planRoute() {
     document.getElementById("routeNote").textContent = "Scanning " + sections.length + " route sections…";
     el.list.innerHTML = '<div class="empty loading-state"><b>↻</b><strong>Scanning your route</strong><p>Looking for mapped EV charging stations along the journey.</p></div>';
     map.fitBounds(routeLine.getBounds().pad(0.12), { maxZoom: 13, animate: !galleryMotion.matches });
-    let routeElements = [];
-    let failedSections = [];
+    const unique = new Map();
     let completedSections = 0;
-    // Sequential requests limit load on shared public services.
+    let failedSections = [];
+    stations = [];
+    currentRouteDistanceKm = route.distance / 1000;
+    updateTripEstimate(currentRouteDistanceKm);
+    function publish() {
+      stations = [...unique.values()];
+      render();
+      startMarker.addTo(markers);
+      endMarker.addTo(markers);
+      el.result.textContent = stations.length + " chargers · " + completedSections + "/" + sections.length + " sections loaded";
+      status("Found " + stations.length + " mapped chargers. Scanning route: " + completedSections + "/" + sections.length + " sections loaded.");
+    }
     async function scanSection(section) {
       try {
-        const data = await fetchChargers(routeSectionQuery(section), { retry: false });
-        routeElements.push(...data.elements);
+        // Empty successful responses are valid, not an API outage.
+        const data = await fetchChargers(routeSectionQuery(section), { retry: false, acceptEmpty: true, primaryOnly: true });
+        for (const element of data.elements) {
+          const coords = element.type === "node" ? [element.lat, element.lon] :
+            element.center ? [element.center.lat, element.center.lon] : null;
+          if (!coords || !coords.every(Number.isFinite) || distanceToRouteKm(coords) > ROUTE_RADIUS / 1000) continue;
+          const tags = element.tags || {};
+          const id = element.type + "-" + element.id;
+          unique.set(id, {id, name:stationName(tags), operator:tags.operator || "", tags, coords});
+        }
         completedSections++;
       } catch (error) {
         console.warn("Route section unavailable", error);
         failedSections.push(section);
       }
-      el.result.textContent = completedSections + " / " + sections.length + " sections loaded";
-      status("Scanning route: " + completedSections + " of " + sections.length + " sections loaded.");
+      publish();
     }
-    for (const section of sections) {
-      await scanSection(section);
-      await new Promise(resolve => setTimeout(resolve, 350));
+    async function scanBatch(batch) {
+      let next = 0;
+      await Promise.all(Array.from({length: Math.min(3, batch.length)}, async () => {
+        while (next < batch.length) {
+          const section = batch[next++];
+          await scanSection(section);
+          await new Promise(resolve => setTimeout(resolve, 300));
+        }
+      }));
     }
+    await scanBatch(sections);
     if (failedSections.length) {
       const pending = failedSections;
       failedSections = [];
       status("Retrying unavailable route sections…");
-      await new Promise(resolve => setTimeout(resolve, 2500));
-      for (const section of pending) {
-        await scanSection(section);
-        await new Promise(resolve => setTimeout(resolve, 350));
-      }
+      await new Promise(resolve => setTimeout(resolve, 1500));
+      await scanBatch(pending);
     }
     const coverageNote = failedSections.length
       ? " Partial results: " + failedSections.length + " of " + sections.length + " route sections unavailable. Kindly retry."
       : " All " + sections.length + " route sections scanned.";
-    const unique = new Map();
-    routeElements.forEach(element => {
-      const coords = element.type === "node"
-        ? [element.lat, element.lon]
-        : element.center ? [element.center.lat, element.center.lon] : null;
-      if (!coords) return;
-      const tags = element.tags || {};
-      const id = element.type + "-" + element.id;
-      const distanceFromRoute = distanceToRouteKm(coords);
-      if (distanceFromRoute <= ROUTE_RADIUS / 1000) {
-        unique.set(id, {
-          id, name: stationName(tags), operator: tags.operator || "",
-          tags, coords
-        });
-      }
-    });
-
-    stations = [...unique.values()];
-    markers.clearLayers();
-    routeLine.addTo(map);
-    render();
-    startMarker.addTo(markers);
-    endMarker.addTo(markers);
-    map.fitBounds(routeLine.getBounds().pad(0.12), { maxZoom: 13, animate: !galleryMotion.matches });
+    publish();
 
     const routeKmValue = route.distance / 1000;
     currentRouteDistanceKm = routeKmValue;
