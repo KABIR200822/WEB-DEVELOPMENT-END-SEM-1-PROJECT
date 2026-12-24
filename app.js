@@ -563,7 +563,7 @@ function clearRoute() {
 
 // Partition the full driving geometry into bounded overlapping sections.
 // Keep every vertex; do not replace winding highways with long straight chords.
-function routeSections(points, maxKm = 80, maxVertices = 100000) {
+function routeSections(points, maxKm = 45, maxVertices = 450) {
   const sections = [];
   let section = [points[0]], km = 0;
   for (let i = 1; i < points.length; i++) {
@@ -581,16 +581,10 @@ function routeSections(points, maxKm = 80, maxVertices = 100000) {
 // Query a bounding box around each section, then filter against actual route.
 // Bounding boxes avoid expensive Overpass around-linestring operations.
 function routeSectionQuery(section) {
-  const latitudes = section.map(p => p[0]);
-  const longitudes = section.map(p => p[1]);
-  const latPad = ROUTE_RADIUS / 1000 / 110;
-  const maxLat = latitudes.reduce((max, v) => Math.max(max, Math.abs(v)), 0) + latPad;
-  const lonPad = latPad / Math.max(0.01, Math.cos(maxLat * Math.PI / 180));
-  const bounds = [Math.max(-90, Math.min(...latitudes) - latPad),
-    Math.max(-180, Math.min(...longitudes) - lonPad),
-    Math.min(90, Math.max(...latitudes) + latPad),
-    Math.min(180, Math.max(...longitudes) + lonPad)].join(",");
-  return '[out:json][timeout:20];nwr["amenity"="charging_station"](' + bounds + ');out center tags;';
+  // Use the same radius API as nearby search, enclosing every section vertex.
+  const mid = section[Math.floor(section.length / 2)];
+  const radius = Math.ceil(Math.max(...section.map(p => distanceKm(mid, p))) + ROUTE_RADIUS / 1000 + 1);
+  return areaQuery(mid[0], mid[1], Math.min(100000, radius * 1000), 20);
 }
 
 function distanceToRouteKm(point) {
@@ -914,11 +908,11 @@ async function planRoute() {
     status(
       (stations.length
         ? stations.length + " mapped charging station(s) found along the route to " + destinationLabel + "."
-        : failedSections.length ? "Unable to confirm chargers along the full route." : "No mapped charging stations were found along this route.") + coverageNote,
+        : failedSections.length ? "Unable to confirm chargers along the full route." : "The provider returned no matching chargers. This does not mean the route has no charging stations.") + coverageNote,
       "Blue line: driving route · Green markers: mapped charging stations · Orange marker: destination."
     );
     el.area.textContent = "Route · " + km + " km";
-    if (failedSections.length) showRetry(planRoute);
+    if (failedSections.length || !stations.length) showRetry(planRoute);
   } catch (error) {
     console.error(error);
     clearRoute();
