@@ -93,6 +93,22 @@
         <option value="kona">Hyundai Kona Electric</option>
         <option value="atto3">BYD Atto 3</option>
         <option value="comet">MG Comet EV</option>
+        <option value="punch">Tata Punch EV Long Range</option>
+        <option value="curvv">Tata Curvv EV 55</option>
+        <option value="tigor">Tata Tigor EV</option>
+        <option value="windsor">MG Windsor EV</option>
+        <option value="be6">Mahindra BE 6 79 kWh</option>
+        <option value="xev9e">Mahindra XEV 9e 79 kWh</option>
+        <option value="creta">Hyundai Creta Electric 51.4</option>
+        <option value="ioniq5">Hyundai Ioniq 5 72.6</option>
+        <option value="seal">BYD Seal Premium</option>
+        <option value="e6">BYD e6</option>
+        <option value="ev6">Kia EV6 77.4</option>
+        <option value="model3">Tesla Model 3 Long Range</option>
+        <option value="modely">Tesla Model Y Long Range</option>
+        <option value="ix1">BMW iX1 xDrive30</option>
+        <option value="eqs">Mercedes-Benz EQS 580</option>
+        <option value="ex30">Volvo EX30 Extended Range</option>
         <option value="custom">Custom vehicle…</option>
       </select>
     </label>
@@ -100,6 +116,7 @@
     <label class="trip-control"><span>Arrival reserve</span><div class="trip-input-wrap"><input id="reserveLevel" type="number" min="0" max="50" value="15"><b>%</b></div></label>
     <label class="trip-control"><span>Charging price</span><div class="trip-input-wrap"><b>₹</b><input id="chargePrice" type="number" min="0" step="0.5" value="18"><small>/ kWh</small></div></label>
   </div>
+  <div class="selected-vehicle-preview"><div class="selected-vehicle-media"><img id="selectedVehiclePhoto" alt="" hidden><span id="selectedVehiclePlaceholder">Loading vehicle photo…</span></div><div><small>SELECTED VEHICLE</small><h3 id="selectedVehicleName"></h3><p id="selectedVehicleSpecs"></p><a id="selectedVehicleCredit" target="_blank" rel="noopener noreferrer" hidden>Photo source / licence</a></div></div>
   <div class="custom-vehicle-fields" id="customVehicleFields" hidden>
     <label class="trip-control"><span>Battery capacity (kWh)</span><input id="customBattery" type="number" min="5" max="250" step="0.1" value="40"></label>
     <label class="trip-control"><span>Energy use (kWh / 100 km)</span><input id="customEfficiency" type="number" min="5" max="50" step="0.1" value="16"></label>
