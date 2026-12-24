@@ -693,3 +693,10 @@ footer {
   }
   button:not(:disabled):active, .vehicle-card:hover img { transform: none; }
 }
+
+/* Route distance and list visibility */
+.station-distance-details { display:flex; flex-wrap:wrap; gap:6px 12px; font-size:12px; line-height:1.5; margin:8px 0; }
+.station-distance-details span { display:inline-block; }
+.station-list-summary { position:sticky; top:0; z-index:2; padding:10px; margin-bottom:8px; border-radius:10px; background:#203a36; color:#fff; font-size:12px; display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.station-list { min-height:0; overflow-y:auto; overscroll-behavior-y:contain; }
+.explorer aside { min-height:0; }
