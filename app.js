@@ -183,7 +183,28 @@ if (typeof L === "undefined") {
   });
 } else {
 const DEFAULT_CENTER = [12.9716, 77.5946];
-const RADIUS = 10000;
+const RADIUS = 25000;
+const ROUTE_RADIUS = 5000;
+let loadingStations = false;
+let retryAction = null;
+function showRetry(action) {
+  retryAction = action;
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'secondary';
+  button.textContent = '↻ Retry';
+  button.onclick = () => { button.disabled = true; action(); };
+  el.list.querySelector('.empty')?.appendChild(button);
+}
+async function timedFetch(url, options = {}, timeout = 18000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeout);
+  try {
+    const response = await fetch(url, { ...options, signal: controller.signal });
+    if (!response.ok) throw Error('HTTP ' + response.status);
+    return await response.json();
+  } finally { clearTimeout(timer); }
+}
 
 // Approximate planning profiles. Users can override these with Custom vehicle.
 const VEHICLE_PROFILES = {
@@ -324,6 +345,7 @@ function focusStation(station) {
 }
 
 function render() {
+  if (loadingStations || retryAction) return;
   markers.clearLayers();
   selectedMarker = null;
 
@@ -412,18 +434,22 @@ function render() {
   el.fast.textContent = shown.filter(station => isFast(station.tags)).length;
   el.result.textContent = shown.length + (routeMode ? " charger(s) along route · nearest first" : " station(s) · nearest first");
   el.hint.textContent = shown.length
-    ? (routeMode ? "Chargers within approximately 3.5 km of the route. Select one to inspect it." : "Select a station card or marker to inspect it.")
+    ? (routeMode ? "Chargers within approximately 5 km of the route. Select one to inspect it." : "Select a station card or marker to inspect it.")
     : "Try another area or adjust your filters.";
 }
 
 async function load(lat, lon, label) {
+  if (loadingStations || document.getElementById('routeButton').disabled) return;
+  loadingStations = true;
+  retryAction = null;
+  markers.clearLayers();
   center = [lat, lon];
   area = label || "Selected area";
   const routeOrigin = document.getElementById("routeOrigin");
   if (routeOrigin) routeOrigin.value = area;
   el.area.textContent = area;
   clearRoute();
-  map.setView(center, 13, { animate: !galleryMotion.matches });
+  map.setView(center, 11, { animate: !galleryMotion.matches });
   status("Searching OpenStreetMap near " + area + "…", "Loading nearby charging stations…");
   el.result.textContent = "Loading…";
   el.count.textContent = "—";
@@ -435,39 +461,20 @@ async function load(lat, lon, label) {
     RADIUS + "," + lat + "," + lon + ');relation["amenity"="charging_station"](around:' +
     RADIUS + "," + lat + "," + lon + '););out center tags;';
 
-  const endpoints = [
-    "https://overpass-api.de/api/interpreter",
-    "https://overpass.kumi.systems/api/interpreter",
-    "https://overpass.private.coffee/api/interpreter"
-  ];
-
-  let data = null;
-  let lastError = null;
-
-  for (const endpoint of endpoints) {
-    try {
-      const response = await fetch(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
-        body: "data=" + encodeURIComponent(query)
-      });
-      if (!response.ok) throw Error("HTTP " + response.status + " from " + new URL(endpoint).hostname);
-      data = await response.json();
-      break;
-    } catch (error) {
-      lastError = error;
-      console.warn("Charging data endpoint failed:", endpoint, error);
-    }
-  }
-
-  if (!data) {
-    console.error(lastError);
+  let data;
+  try {
+    data = await fetchOverpass(query);
+  } catch (error) {
+    console.error(error);
+    loadingStations = false;
     stations = [];
     render();
-    el.list.innerHTML = '<div class="empty"><b>!</b><strong>Charging data services unavailable</strong><p>All public data servers failed. Check your connection or try again later.</p></div>';
-    status("Could not reach the public charging-station data services.", "The map is working, but station data services are unavailable.");
+    el.list.innerHTML = '<div class="empty"><b>!</b><strong>Unable to fetch charging stations</strong><p>The data service is temporarily unavailable. Kindly retry.</p></div>';
+    status("Could not reach the charging-station data services.");
+    showRetry(() => load(lat, lon, label));
     return;
   }
+  loadingStations = false;
 
   routeMode = false;
   stations = (data.elements || []).map(element => {
@@ -486,10 +493,11 @@ async function load(lat, lon, label) {
   }).filter(Boolean);
 
   render();
+  if (!stations.length) showRetry(() => load(lat, lon, label));
   status(
     stations.length
-      ? stations.length + " charging station(s) found within approximately 10 km. Results are sorted by distance."
-      : "No stations are mapped within approximately 10 km of this area. Try another location.",
+      ? stations.length + " charging station(s) found within approximately 25 km. Results are sorted by distance."
+      : "No stations are mapped within approximately 25 km of this area. Try another location.",
     "Select a station card or map marker to inspect details."
   );
 }
@@ -577,13 +585,13 @@ async function fetchOverpass(query) {
   let lastError;
   for (const endpoint of endpoints) {
     try {
-      const response = await fetch(endpoint, {
+      const data = await timedFetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
         body: "data=" + encodeURIComponent(query)
-      });
-      if (!response.ok) throw Error("HTTP " + response.status + " from " + new URL(endpoint).hostname);
-      return await response.json();
+      }, 20000);
+      if (!Array.isArray(data.elements) || data.remark) throw Error(data.remark || "Invalid station response");
+      return data;
     } catch (error) {
       lastError = error;
       console.warn("Overpass endpoint failed:", endpoint, error);
@@ -677,6 +685,8 @@ function syncVehicleControls() {
 }
 
 async function planRoute() {
+  if (loadingStations || document.getElementById('routeButton').disabled) return;
+  retryAction = null;
   const destinationInput = document.getElementById("routeDestination");
   const destinationQuery = destinationInput.value.trim();
   if (!destinationQuery) {
@@ -737,11 +747,11 @@ async function planRoute() {
 
     const routeSamples = routePoints.map(point => point[0] + "," + point[1]).join(",");
     const query = '[out:json][timeout:60];(' +
-      'node["amenity"="charging_station"](around:3500,' + routeSamples + ');' +
-      'way["amenity"="charging_station"](around:3500,' + routeSamples + ');' +
-      'relation["amenity"="charging_station"](around:3500,' + routeSamples + ');' +
+      'node["amenity"="charging_station"](around:' + ROUTE_RADIUS + ',' + routeSamples + ');' +
+      'way["amenity"="charging_station"](around:' + ROUTE_RADIUS + ',' + routeSamples + ');' +
+      'relation["amenity"="charging_station"](around:' + ROUTE_RADIUS + ',' + routeSamples + ');' +
       ');out center tags;';
-    status("Finding charging stations along your route…", "Searching within 3.5 km of the driving route…");
+    status("Finding charging stations along your route…", "Searching within 5 km of the driving route…");
     el.result.textContent = "Searching route…";
     document.getElementById("routeNote").textContent = "Finding mapped chargers along your route…";
     el.list.innerHTML = '<div class="empty loading-state"><b>↻</b><strong>Scanning your route</strong><p>Looking for mapped EV charging stations along the journey.</p></div>';
@@ -761,9 +771,9 @@ async function planRoute() {
       const segmentResults = await Promise.all(routeSegments.map(async segment => {
         const segmentCoordinates = segment.map(point => point[0] + "," + point[1]).join(",");
         const segmentQuery = '[out:json][timeout:35];(' +
-          'node["amenity"="charging_station"](around:3500,' + segmentCoordinates + ');' +
-          'way["amenity"="charging_station"](around:3500,' + segmentCoordinates + ');' +
-          'relation["amenity"="charging_station"](around:3500,' + segmentCoordinates + ');' +
+          'node["amenity"="charging_station"](around:' + ROUTE_RADIUS + ',' + segmentCoordinates + ');' +
+          'way["amenity"="charging_station"](around:' + ROUTE_RADIUS + ',' + segmentCoordinates + ');' +
+          'relation["amenity"="charging_station"](around:' + ROUTE_RADIUS + ',' + segmentCoordinates + ');' +
           ');out center tags;';
         try {
           const result = await fetchOverpass(segmentQuery);
@@ -786,7 +796,7 @@ async function planRoute() {
       const tags = element.tags || {};
       const id = element.type + "-" + element.id;
       const distanceFromRoute = distanceToRouteKm(coords);
-      if (distanceFromRoute <= 3.5) {
+      if (distanceFromRoute <= ROUTE_RADIUS / 1000) {
         unique.set(id, {
           id, name: stationName(tags), operator: tags.operator || "",
           tags, coords
@@ -822,7 +832,7 @@ async function planRoute() {
     const timeText = hours ? hours + " hr " + (mins % 60) + " min" : mins + " min";
     document.getElementById("routeNote").textContent =
       "Driving route: " + km + " km · estimated " + timeText +
-      " · chargers shown within approximately 3.5 km of the route.";
+      " · chargers shown within approximately 5 km of the route.";
     status(
       stations.length
         ? stations.length + " mapped charging station(s) found along the route to " + destinationLabel + "."
@@ -833,6 +843,10 @@ async function planRoute() {
   } catch (error) {
     console.error(error);
     clearRoute();
+    stations = [];
+    render();
+    el.list.innerHTML = '<div class="empty"><strong>Unable to load route chargers</strong><p>Kindly retry.</p></div>';
+    showRetry(planRoute);
     status(error.message || "Could not plan this route. Try again later.");
     document.getElementById("routeNote").textContent = "Route planning failed. Check the destination and try again.";
   } finally {
@@ -904,7 +918,7 @@ document.getElementById("searchButton").onclick = search;
 document.getElementById("placeSearch").addEventListener("keydown", event => {
   if (event.key === "Enter") search();
 });
-document.getElementById("refreshButton").onclick = () => load(center[0], center[1], area);
+document.getElementById("refreshButton").onclick = () => retryAction ? retryAction() : routeMode ? planRoute() : load(center[0], center[1], area);
 document.getElementById("routeButton").addEventListener("click", planRoute);
 document.getElementById("vehicleSelect").addEventListener("change", syncVehicleControls);
 ["batteryLevel", "reserveLevel", "chargePrice", "customBattery", "customEfficiency", "customPower"].forEach(id => {
