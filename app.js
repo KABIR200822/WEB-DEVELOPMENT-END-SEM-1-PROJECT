@@ -719,19 +719,21 @@ function updateTripEstimate(distance) {
       !Number.isFinite(specs.efficiency) || specs.efficiency <= 0 ||
       !Number.isFinite(specs.power) || specs.power <= 0 ||
       !Number.isFinite(startPercent) || startPercent < 1 || startPercent > 100 ||
-      !Number.isFinite(reservePercent) || reservePercent < 0 || reservePercent >= startPercent ||
+      !Number.isFinite(reservePercent) || reservePercent < 0 || reservePercent > 100 ||
       !Number.isFinite(price) || price < 0) {
     panel.hidden = false;
-    panel.innerHTML = '<p class="trip-validation">Check the vehicle specifications, battery percentages and charging price. Starting battery must be higher than the arrival reserve.</p>';
+    panel.innerHTML = '<p class="trip-validation">Check the vehicle specifications, battery percentages and charging price. Battery percentages must be within their valid ranges.</p>';
     return;
   }
 
   const tripEnergy = distance * specs.efficiency / 100;
   const energyAvailable = specs.battery * (startPercent - reservePercent) / 100;
   const energyToBuy = Math.max(0, tripEnergy - energyAvailable);
-  const energyPerStop = specs.battery * (0.80 - reservePercent / 100);
+  const chargeTarget = Math.max(80, reservePercent);
+  const travelFloor = Math.min(10, startPercent);
+  const energyPerStop = specs.battery * (chargeTarget - travelFloor) / 100;
   const stops = energyToBuy > 0 && energyPerStop > 0
-    ? Math.ceil(energyToBuy / energyPerStop)
+    ? Math.max(1, Math.ceil((energyToBuy - 1e-9) / energyPerStop))
     : 0;
   const chargingMinutes = energyToBuy > 0
     ? Math.round(energyToBuy / (specs.power * 0.65) * 60)
@@ -765,10 +767,10 @@ function updateTripEstimate(distance) {
     '</div>' +
     '<p class="trip-explanation">' +
       (stops
-        ? 'Plan for approximately ' + fmt(energyToBuy) + ' kWh of additional energy. Stop count assumes charging from your reserve level to around 80% at each stop.'
+        ? 'Plan for approximately ' + fmt(energyToBuy) + ' kWh of additional energy. Stop count is a theoretical estimate using a ' + fmt(travelFloor) + '% intermediate battery floor and a ' + fmt(chargeTarget) + '% charging target. Arrival reserve applies at the destination, not at every stop.'
         : 'Your current battery is estimated to cover this journey while retaining your selected arrival reserve.') +
     '</p>' +
-    '<p class="trip-disclaimer">Estimates use your entered ₹/kWh rate and vehicle assumptions. Actual consumption, charging speed, prices, fees and detours vary. VoltMap does not receive live charger pricing or availability.</p>';
+    '<p class="trip-disclaimer">Estimates use your entered ₹/kWh rate and vehicle assumptions. Actual consumption, charging speed, prices, fees and detours vary. Stops are energy estimates, not verified reachable charging locations; charging above 80% may take substantially longer. VoltMap does not receive live charger pricing or availability.</p>';
 }
 
 function syncVehicleControls() {
