@@ -805,6 +805,15 @@ async function updateVehiclePreview() {
   placeholder.hidden = false;
   placeholder.textContent = id === "custom" ? "Custom vehicle — no model photo" : "Loading vehicle photo…";
   if (id === "custom") return;
+  if (id === "curvv") {
+    img.alt = "Tata Curvv EV";
+    img.onload = () => { if (version === previewVersion) { img.hidden = false; placeholder.hidden = true; credit.hidden = false; } };
+    img.onerror = () => { if (version === previewVersion) { img.hidden = true; placeholder.textContent = "Model photo unavailable"; } };
+    credit.href = "https://commons.wikimedia.org/wiki/File:Tata_Curvv.EV.jpg";
+    credit.textContent = "Photo: VideshiBhaktNRI / CC0";
+    img.src = "https://commons.wikimedia.org/wiki/Special:FilePath/Tata_Curvv.EV.jpg?width=800";
+    return;
+  }
   if (id === "ioniq5") {
     img.src = "images/ioniq5-suv.jpg"; img.alt = "Hyundai Ioniq 5"; img.hidden = false; placeholder.hidden = true; return;
   }
