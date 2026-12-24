@@ -1,3 +1,31 @@
+// Animate each content group once when it enters the viewport. No content
+// is hidden before JavaScript loads, and reduced-motion users skip the effect.
+function initGlassMotion() {
+  const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
+  if (preference.matches || !("IntersectionObserver" in window)) return;
+
+  const revealGroups = document.querySelectorAll(
+    ".section-heading, .stats, .explorer, .route-planner, .vehicle-grid, .steps, .footer-inner"
+  );
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (!entry.isIntersecting) return;
+      if (!preference.matches && !entry.target.contains(document.activeElement)) {
+        entry.target.classList.add("glass-enter");
+      }
+      observer.unobserve(entry.target);
+    });
+  }, { rootMargin: "0px 0px -32px 0px", threshold: 0 });
+
+  revealGroups.forEach(group => {
+    // Focused controls and content already on screen need no entrance effect.
+    if (group.getBoundingClientRect().bottom <= window.innerHeight ||
+        group.contains(document.activeElement)) return;
+    observer.observe(group);
+  });
+}
+initGlassMotion();
+
 // Loop the garage at a steady pace while it is visible; manual navigation
 // and the pause control remain available without the map library.
 const galleryRail = document.getElementById("garageRail");
@@ -168,7 +196,12 @@ const VEHICLE_PROFILES = {
   comet: { battery: 17.3, efficiency: 12, power: 17, note: "Approx. 17.3 kWh pack reference · 12 kWh/100 km planning consumption." }
 };
 
-const map = L.map("map", { scrollWheelZoom: true }).setView(DEFAULT_CENTER, 12);
+const map = L.map("map", {
+  scrollWheelZoom: true,
+  zoomAnimation: !galleryMotion.matches,
+  fadeAnimation: !galleryMotion.matches,
+  markerZoomAnimation: !galleryMotion.matches
+}).setView(DEFAULT_CENTER, 12);
 L.tileLayer("https://tile.openstreetmap.de/{z}/{x}/{y}.png", {
   maxZoom: 19,
   attribution: "&copy; OpenStreetMap contributors"
@@ -277,7 +310,7 @@ function directionsUrl(coords) {
 }
 
 function focusStation(station) {
-  map.setView(station.coords, 16, { animate: true });
+  map.setView(station.coords, 16, { animate: !galleryMotion.matches });
   const marker = station.marker;
   if (selectedMarker && selectedMarker !== marker) {
     selectedMarker.setStyle({ radius: 7, weight: 2 });
@@ -390,7 +423,7 @@ async function load(lat, lon, label) {
   if (routeOrigin) routeOrigin.value = area;
   el.area.textContent = area;
   clearRoute();
-  map.setView(center, 13);
+  map.setView(center, 13, { animate: !galleryMotion.matches });
   status("Searching OpenStreetMap near " + area + "…", "Loading nearby charging stations…");
   el.result.textContent = "Loading…";
   el.count.textContent = "—";
@@ -767,7 +800,7 @@ async function planRoute() {
     render();
     startMarker.addTo(markers);
     endMarker.addTo(markers);
-    map.fitBounds(routeLine.getBounds().pad(0.12), { maxZoom: 13 });
+    map.fitBounds(routeLine.getBounds().pad(0.12), { maxZoom: 13, animate: !galleryMotion.matches });
 
     const routeKmValue = route.distance / 1000;
     currentRouteDistanceKm = routeKmValue;
@@ -897,8 +930,8 @@ fitControl.onAdd = () => {
     const points = stations
       .filter(station => station.marker && markers.hasLayer(station.marker))
       .map(station => station.coords);
-    if (points.length) map.fitBounds(L.latLngBounds(points).pad(0.16), { maxZoom: 14 });
-    else map.setView(center, 13);
+    if (points.length) map.fitBounds(L.latLngBounds(points).pad(0.16), { maxZoom: 14, animate: !galleryMotion.matches });
+    else map.setView(center, 13, { animate: !galleryMotion.matches });
   });
   return button;
 };
