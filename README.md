@@ -15,7 +15,7 @@ VoltMap is a responsive web application for discovering electric vehicle chargin
 - HTML5, CSS3 and vanilla JavaScript
 - Leaflet for the interactive map
 - OpenStreetMap map tiles and charging-station data
-- Open Charge Map through /api/chargers, with Overpass fallback for nearby stations
+- Open Charge Map through /api/chargers, with Overpass fallback for nearby and route stations
 - Nominatim for place search
 - OSRM for route planning
 
@@ -26,7 +26,9 @@ VoltMap is a responsive web application for discovering electric vehicle chargin
 4. Open the local URL in your browser.
 5. Allow location access or search for an area.
 
-A static server can show the UI and use the nearby search fallback. To test route chargers, run the Vercel function with the server-side `OCM_API_KEY` configured.
+A static server uses OpenStreetMap through Overpass for charger lookups. For Open Charge Map data, run the Vercel function with the server-side `OCM_API_KEY` configured. Never put this key in the browser code.
+
+When a Vercel preview has no key, the function uses the same project's public production charger endpoint via `VERCEL_PROJECT_PRODUCTION_URL`, if available. It forwards only the validated search area. Route planning checks failed sections or an entirely empty trip against OpenStreetMap and keeps the 10 km route filter. Results can vary by provider. A failed lookup leaves the trip estimate visible and offers a retry.
 
 ## Files
 - index.html — page structure
