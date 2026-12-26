@@ -15,7 +15,7 @@ VoltMap is a responsive web application for discovering electric vehicle chargin
 - HTML5, CSS3 and vanilla JavaScript
 - Leaflet for the interactive map
 - OpenStreetMap map tiles and charging-station data
-- Overpass API for station queries
+- Open Charge Map through /api/chargers, with Overpass fallback for nearby and route stations
 - Nominatim for place search
 - OSRM for route planning
 
@@ -26,18 +26,25 @@ VoltMap is a responsive web application for discovering electric vehicle chargin
 4. Open the local URL in your browser.
 5. Allow location access or search for an area.
 
+A static server uses OpenStreetMap through Overpass for charger lookups. For Open Charge Map data, run the Vercel function with the server-side `OCM_API_KEY` configured. Never put this key in the browser code.
+
+When a Vercel preview has no key, the function uses the same project's public production charger endpoint via `VERCEL_PROJECT_PRODUCTION_URL`, if available. It forwards only the validated search area. Route planning checks failed sections or an entirely empty trip against OpenStreetMap and keeps the 10 km route filter. Results can vary by provider. A failed lookup leaves the trip estimate visible and offers a retry.
+
 ## Files
 - index.html — page structure
 - styles.css — responsive styling
-- app.js — map, place search, filters and station data
+- app.js — map, search, filters, vehicle profiles, route estimates and garage
+- ui.js — responsive navigation, background slideshow and battery sliders
 
 ## Interface
-The map-first layout puts station discovery and filtering first, followed by trip planning and the manually navigable EV gallery. The trip planner uses the selected map area as its starting point and estimates charging stops, energy, time and cost from approximate vehicle profiles or custom values. Route geometry comes from OSRM.
+Search from the home screen, compare stations on the map, plan a trip or browse the EV garage. The trip planner uses the selected map area as its starting point and estimates charging stops, energy, time and cost from approximate vehicle profiles or custom values. Route geometry comes from OSRM.
 
-The hero photograph is the previously used Unsplash image (photo ID 1763542950623-725ca5be52ec), stored in images/ev-charging.jpg.
+The three decorative EV scenes are AI-generated WebP images. The slideshow and garage have pause controls and start paused for visitors who prefer reduced motion. Vehicle previews in the planner use the existing model photo sources.
+
+DM Sans is bundled locally under the [SIL Open Font License](fonts/OFL.txt).
 
 ## Data accuracy
-Station information comes from community-maintained OpenStreetMap data and may be incomplete or outdated. Missing connector or power tags do not mean a station lacks that connector or capability.
+Station information comes from Open Charge Map and community-maintained OpenStreetMap data and may be incomplete or outdated. Missing connector or power tags do not mean a station lacks that connector or capability.
 
 This project does not provide real-time charger availability, live pricing, reservations or verified operational status. Confirm station information with the charging-network operator before travelling.
 
